@@ -2,19 +2,25 @@ package com.example.syncpassapp.feature.sync.ui
 import com.example.syncpassapp.core.datasource.local.SyncLocalDataSource
 import com.example.syncpassapp.core.datasource.remote.SyncRemoteDataSource
 
+import com.example.syncpassapp.core.common.location.ResultadoUbicacion
 import com.example.syncpassapp.core.database.local.entities.AsistenciaEntity
 import com.example.syncpassapp.core.database.local.entities.EncuestaEntity
+import com.example.syncpassapp.core.database.local.entities.EventoEntity
 import com.example.syncpassapp.core.database.repository.SyncRepository
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
 import com.example.syncpassapp.util.FakeSyncApi
 import com.example.syncpassapp.util.FakeSyncPassDao
+import com.example.syncpassapp.util.FakeUbicacionRepository
 import com.example.syncpassapp.util.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,14 +35,25 @@ class SyncViewModelTest {
 
     private lateinit var dao: FakeSyncPassDao
     private lateinit var api: FakeSyncApi
+    private lateinit var ubicacion: FakeUbicacionRepository
     private lateinit var viewModel: SyncViewModel
 
     @Before
     fun setUp() {
         dao = FakeSyncPassDao()
         api = FakeSyncApi()
-        viewModel = SyncViewModel(SyncRepository(SyncRemoteDataSource(api), SyncLocalDataSource(dao)))
+        ubicacion = FakeUbicacionRepository()
+        viewModel = SyncViewModel(
+            SyncRepository(SyncRemoteDataSource(api), SyncLocalDataSource(dao)),
+            ubicacion
+        )
     }
+
+    private val evento = EventoEntity(
+        id = 5L, proyectoId = 1L, nombre = "Evento", fechaHora = 0L, cuposMaximos = 30,
+        quorumMinimo = 1, recinto = "Sala", direccion = "Dir", latitud = -33.4489,
+        longitud = -70.6693, radioMetros = 100
+    )
 
     /** `stateIn` solo produce valores mientras hay un suscriptor. */
     private fun TestScope.observarUiState() {
@@ -137,9 +154,91 @@ class SyncViewModelTest {
         assertEquals(99L, registro.eventoId)
         assertEquals("P-0099", registro.participanteId)
         assertEquals("SIN_UBICACION", registro.estadoValidacion)
+        assertNull(registro.latitud)
+        assertNull(registro.longitud)
         assertFalse(registro.sincronizado)
         assertTrue(registro.uuid.isNotBlank())
         assertEquals(1, viewModel.uiState.value.totalPendientes)
+    }
+
+    @Test
+    fun `obtenerUbicacion expone el fix y deja de cargar`() = runTest {
+        observarUiState()
+        val fix = FakeUbicacionRepository.fix(-33.4484, -70.6693, precisionMetros = 7f)
+        ubicacion.resultado = fix
+
+        viewModel.obtenerUbicacion()
+
+        assertFalse(viewModel.uiState.value.obteniendoUbicacion)
+        assertEquals(fix, viewModel.uiState.value.ubicacion)
+        assertEquals(1, ubicacion.llamadas)
+    }
+
+    @Test
+    fun `mientras espera el fix el estado indica que esta obteniendo ubicacion`() = runTest {
+        observarUiState()
+        val pendiente = CompletableDeferred<ResultadoUbicacion>()
+        ubicacion.pendiente = pendiente
+
+        viewModel.obtenerUbicacion()
+
+        assertTrue(viewModel.uiState.value.obteniendoUbicacion)
+        assertNull(viewModel.uiState.value.ubicacion)
+
+        pendiente.complete(ResultadoUbicacion.ServiciosDesactivados)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.obteniendoUbicacion)
+        assertEquals(ResultadoUbicacion.ServiciosDesactivados, viewModel.uiState.value.ubicacion)
+    }
+
+    @Test
+    fun `registrar offline con fix usa coordenadas reales distancia y estado`() = runTest {
+        observarUiState()
+        dao.insertEventos(listOf(evento))
+        ubicacion.resultado = FakeUbicacionRepository.fix(-33.4484, -70.6693) // ≈ 56 m
+        viewModel.obtenerUbicacion()
+
+        viewModel.registrarAsistenciaOffline(eventoId = 5L, participanteId = "P-1", tipoParticipante = "ESTUDIANTE")
+
+        val registro = dao.getAsistenciasPendientes().single()
+        assertEquals("VALIDO", registro.estadoValidacion)
+        assertEquals(-33.4484, registro.latitud!!, 0.0)
+        assertEquals(-70.6693, registro.longitud!!, 0.0)
+        assertEquals(55.6, registro.distanciaMetros!!, 0.1)
+        assertEquals(
+            "Asistencia guardada como pendiente. Ubicación: VALIDO (56 m del evento).",
+            viewModel.uiState.value.mensaje
+        )
+    }
+
+    @Test
+    fun `registrar offline con fix lejano queda FUERA_DE_RADIO`() = runTest {
+        observarUiState()
+        dao.insertEventos(listOf(evento))
+        ubicacion.resultado = FakeUbicacionRepository.fix(-33.4589, -70.6693) // ≈ 1,1 km
+        viewModel.obtenerUbicacion()
+
+        viewModel.registrarAsistenciaOffline(5L, "P-1", "ESTUDIANTE")
+
+        assertEquals("FUERA_DE_RADIO", dao.getAsistenciasPendientes().single().estadoValidacion)
+    }
+
+    @Test
+    fun `registrar offline con permiso denegado guarda SIN_UBICACION e informa el motivo`() = runTest {
+        observarUiState()
+        dao.insertEventos(listOf(evento))
+        ubicacion.resultado = ResultadoUbicacion.SinPermiso
+        viewModel.obtenerUbicacion()
+
+        viewModel.registrarAsistenciaOffline(5L, "P-1", "ESTUDIANTE")
+
+        val registro = dao.getAsistenciasPendientes().single()
+        assertEquals("SIN_UBICACION", registro.estadoValidacion)
+        assertNull(registro.latitud)
+        assertNull(registro.longitud)
+        assertNull(registro.distanciaMetros)
+        assertTrue(viewModel.uiState.value.mensaje!!.contains("permiso de ubicación denegado"))
     }
 
     @Test

@@ -196,19 +196,15 @@ fun ProfileScreen(
             DialogRegistrarAsistenciaOffline(
                 eventos = syncUiState.eventos,
                 participantes = syncUiState.participantes,
+                obteniendoUbicacion = syncUiState.obteniendoUbicacion,
+                ubicacion = syncUiState.ubicacion,
+                onObtenerUbicacion = { syncViewModel.obtenerUbicacion() },
                 onDismiss = { showDialogOffline = false },
-                onRegistrar = { eventoId, participanteId, tipo, lat, lon, dist, estado, inscrito, registradoPor, dispositivo ->
+                onRegistrar = { eventoId, participanteId, tipo ->
                     syncViewModel.registrarAsistenciaOffline(
                         eventoId = eventoId,
                         participanteId = participanteId,
-                        tipoParticipante = tipo,
-                        latitud = lat,
-                        longitud = lon,
-                        distanciaMetros = dist,
-                        estadoValidacion = estado,
-                        inscritoEnSitio = inscrito,
-                        registradoPor = registradoPor,
-                        dispositivoId = dispositivo
+                        tipoParticipante = tipo
                     )
                     showDialogOffline = false
                 }

@@ -44,6 +44,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.syncpassapp.core.common.qr.CodigoQr
 import com.example.syncpassapp.core.designsystem.components.DialogEscanearQr
 import com.example.syncpassapp.core.designsystem.components.EstadoVacio
+import com.example.syncpassapp.core.designsystem.components.IndicadorObteniendoUbicacion
+import com.example.syncpassapp.core.designsystem.components.MENSAJE_SIN_PERMISO_UBICACION
+import com.example.syncpassapp.core.designsystem.components.rememberSolicitudPermisoUbicacion
 import com.example.syncpassapp.core.designsystem.components.TarjetaClase
 import com.example.syncpassapp.core.designsystem.components.SeccionHeader
 import com.example.syncpassapp.core.designsystem.theme.BackgroundMint
@@ -68,6 +71,12 @@ fun TeacherHomeScreen(
     var showDialogEscanearEstudiante by remember { mutableStateOf(false) }
     var estudianteEscaneado by remember { mutableStateOf<Long?>(null) }
     var cursoSeleccionado by remember { mutableStateOf<com.example.syncpassapp.core.database.local.entities.ProyectoEntity?>(null) }
+    val solicitarPermisoUbicacion = rememberSolicitudPermisoUbicacion { concedido ->
+        if (!concedido) {
+            Toast.makeText(context, MENSAJE_SIN_PERMISO_UBICACION, Toast.LENGTH_LONG).show()
+        }
+        showDialogEscanearEstudiante = true
+    }
 
     Scaffold(
         containerColor = BackgroundMint,
@@ -104,11 +113,26 @@ fun TeacherHomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedButton(onClick = { showDialogEscanearEstudiante = true }) {
+                OutlinedButton(
+                    onClick = {
+                        // La ubicación solo se usa si la clase está vinculada a un evento remoto:
+                        // en ese caso se pide el permiso antes de abrir el escáner.
+                        if (uiState.clases.firstOrNull()?.remoteEventoId != null) {
+                            solicitarPermisoUbicacion()
+                        } else {
+                            showDialogEscanearEstudiante = true
+                        }
+                    }
+                ) {
                     Icon(imageVector = Icons.Default.Person, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Escanear QR")
                 }
+            }
+
+            if (uiState.obteniendoUbicacion) {
+                Spacer(modifier = Modifier.height(8.dp))
+                IndicadorObteniendoUbicacion(texto = "Obteniendo ubicación para la asistencia…")
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -282,10 +306,11 @@ fun TeacherHomeScreen(
                         // Marcar presente en la primera clase disponible
                         val primeraClase = uiState.clases.firstOrNull()
                         if (primeraClase != null) {
-                            viewModel.marcarEstudiantePresente(primeraClase.claseId, estudianteId) {
+                            viewModel.marcarEstudiantePresente(primeraClase.claseId, estudianteId) { detalleUbicacion ->
                                 Toast.makeText(
                                     context,
-                                    "Estudiante $estudianteId marcado como PRESENTE en ${primeraClase.nombre}",
+                                    "Estudiante $estudianteId marcado como PRESENTE en ${primeraClase.nombre}" +
+                                        (detalleUbicacion?.let { ". Ubicación: $it" } ?: ""),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }

@@ -36,6 +36,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.syncpassapp.core.common.qr.CodigoQr
 import com.example.syncpassapp.core.designsystem.components.DialogEscanearQr
 import com.example.syncpassapp.core.designsystem.components.DialogMostrarQr
+import com.example.syncpassapp.core.designsystem.components.IndicadorObteniendoUbicacion
+import com.example.syncpassapp.core.designsystem.components.MENSAJE_SIN_PERMISO_UBICACION
+import com.example.syncpassapp.core.designsystem.components.rememberSolicitudPermisoUbicacion
 import com.example.syncpassapp.core.designsystem.components.PantallaConBarraSuperior
 import com.example.syncpassapp.core.designsystem.components.TarjetaSeccion
 import com.example.syncpassapp.feature.clases.ui.SessionViewModel
@@ -52,6 +55,13 @@ fun SessionScreen(
     var showDialogEscanearEstudiante by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+
+    val solicitarPermisoUbicacion = rememberSolicitudPermisoUbicacion { concedido ->
+        if (!concedido) {
+            Toast.makeText(context, MENSAJE_SIN_PERMISO_UBICACION, Toast.LENGTH_LONG).show()
+        }
+        showDialogEscanearEstudiante = true
+    }
 
     PantallaConBarraSuperior(
         titulo = "Resumen de Clase",
@@ -108,13 +118,25 @@ fun SessionScreen(
                         }
 
                         Button(
-                            onClick = { showDialogEscanearEstudiante = true },
+                            onClick = {
+                                // Con evento remoto vinculado se valida la ubicación: pedir permiso antes.
+                                if (detalles.clase.remoteEventoId != null) {
+                                    solicitarPermisoUbicacion()
+                                } else {
+                                    showDialogEscanearEstudiante = true
+                                }
+                            },
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(imageVector = Icons.Default.Person, contentDescription = null)
                             Spacer(modifier = Modifier.padding(2.dp))
                             Text("Escanear Estudiante")
                         }
+                    }
+
+                    if (uiState.obteniendoUbicacion) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        IndicadorObteniendoUbicacion(texto = "Obteniendo ubicación para la asistencia…")
                     }
                 }
 
@@ -190,14 +212,17 @@ fun SessionScreen(
                 onQrEscaneado = { codigoEscaneado ->
                     val estudianteId = CodigoQr.Estudiante.leer(codigoEscaneado)
                     if (estudianteId != null) {
-                        viewModel.marcarEstudiantePresente(estudianteId) {
+                        viewModel.marcarEstudiantePresente(estudianteId) { detalleUbicacion ->
                             Toast.makeText(
                                 context,
-                                "¡Estudiante $estudianteId marcado como PRESENTE!",
+                                "¡Estudiante $estudianteId marcado como PRESENTE!" +
+                                    (detalleUbicacion?.let { " Ubicación: $it" } ?: ""),
                                 Toast.LENGTH_LONG
                             ).show()
-                            showDialogEscanearEstudiante = false
                         }
+                        // Se cierra de inmediato (como en el Panel Docente): obtener la ubicación
+                        // puede tardar hasta ~15 s y así no se procesa dos veces el mismo QR.
+                        showDialogEscanearEstudiante = false
                     } else {
                         Toast.makeText(
                             context,

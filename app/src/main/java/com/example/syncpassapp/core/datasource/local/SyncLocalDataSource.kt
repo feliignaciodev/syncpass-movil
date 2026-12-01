@@ -37,6 +37,8 @@ class SyncLocalDataSource @Inject constructor(
 
     fun eventos(): Flow<List<EventoEntity>> = dao.getAllEventos()
 
+    suspend fun evento(eventoId: Long): EventoEntity? = dao.getEventoById(eventoId)
+
     fun participantes(): Flow<List<ParticipanteEntity>> = dao.getAllParticipantes()
 
     fun proyectos(): Flow<List<ProyectoEntity>> = dao.getAllProyectos()

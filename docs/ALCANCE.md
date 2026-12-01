@@ -11,7 +11,7 @@
 | RF-15 | Descargar cursos del servidor (web → app) | Implementado (botón "Descargar" en Panel Docente) |
 | RF-16 | Visualizar cursos remotos con detalles (fechas, área, estado) | Implementado (sección "Cursos del servidor") |
 | RF-17 | Crear curso en servidor desde la app | Implementado (botón "Crear" en "Cursos del servidor", requiere rol ADMINISTRADOR o COORDINADOR) |
-| RF-18 | Geolocalización con coordenada predeterminada | Implementado (Santiago -33.4489, -70.6693; cálculo de distancia Haversine; estado VALIDO/FUERA_DE_RADIO) |
+| RF-18 | Validación de ubicación de la asistencia contra el evento | Implementado (`ValidacionUbicacion`: distancia Haversine al recinto, VALIDO ≤ radio / FUERA_DE_RADIO; sin ubicación → SIN_UBICACION; el backend recalcula con las coordenadas recibidas) |
 | RF-19 | Vincular clase local con evento remoto | Implementado (dropdown en DialogCrearClase; al marcar asistencia también registra en asistencias_offline) |
 | RF-05 | Inscribir estudiantes en una clase | Parcial (local): sin pantalla propia; se inscribe al escanear el QR o al responder el cuestionario |
 | RF-06 | Escanear QR de clase (cámara) | Implementado |
@@ -22,7 +22,7 @@
 | RF-11 | Sincronizar pendientes con botón explícito | Implementado (`SyncViewModel.sincronizarPendientes` + UI) |
 | RF-12 | Notificaciones push (ntfy/FCM) | Parcial |
 | RF-13 | Perfil y QR de estudiante | Implementado |
-| RF-14 | Geolocalización con GPS real | **Backlog (no implementado)** |
+| RF-14 | Geolocalización con GPS real | Implementado (`LocationManagerCompat`, sin Play Services, funciona offline; permiso en runtime; timeout 15 s + última ubicación < 2 min). Registro offline (Perfil) y escaneo QR del docente en clases vinculadas. Sin verificar en dispositivo físico |
 | RF-15 | Perfiles Estudiante, Docente, Voluntario y Administrador con navegación por rol | Implementado (`core/common/auth/Rol`, §6) |
 
 ## 2. Requerimientos No Funcionales (RNF)
@@ -55,7 +55,7 @@
 
 ### CU-04 Offline + sincronización
 - Precondición: catálogo descargado desde Perfil.
-- Flujo: abrir "Registrar asistencia offline", elegir evento y participante remotos → guardar `sincronizado=false` con `estadoValidacion=SIN_UBICACION` → al recuperar internet se ejecuta la subida automática (`NetworkCallback`) o el usuario pulsa "Sincronizar pendientes" → lotes al backend → aceptados/duplicados marcados, rechazados quedan pendientes.
+- Flujo: abrir "Registrar asistencia offline" (pide permiso y ubicación GPS; muestra precisión, distancia al evento y estado) → elegir evento y participante remotos → guardar `sincronizado=false` con latitud/longitud/distancia reales y `estadoValidacion` VALIDO/FUERA_DE_RADIO (o `SIN_UBICACION` sin permiso, con GPS apagado o sin fix) → al recuperar internet se ejecuta la subida automática (`NetworkCallback`) o el usuario pulsa "Sincronizar pendientes" → lotes al backend → aceptados/duplicados marcados, rechazados quedan pendientes.
 
 ### CU-05 Descargar catálogo
 - Flujo: botón "Descargar catálogo" → GET /api/sync/catalogo → persistir proyectos/eventos/participantes/inscripciones en Room.
@@ -74,17 +74,16 @@
 | Clases (CRUD local) | Implementado |
 | Asistencia local | Implementado |
 | Cámara/QR | Implementado |
-| Notificaciones (ntfy/FCM + SSE) | Implementado (recepción push + geolocalización con coordenada predeterminada) |
+| Notificaciones (ntfy/FCM + SSE) | Implementado (recepción push) |
 | Offline sync (infra + botón) | Implementado |
 | Registro offline con catálogo remoto + botón/reintento automático | Implementado (no reemplaza el modelo local de clases; sin migración Room) |
 | Descarga de cursos del servidor (web → app) | Implementado (botón "Descargar" en Panel Docente) |
 | Visualización de cursos remotos con detalles | Implementado (título, descripción, área, fechas, estado) |
 | Crear curso en servidor desde la app | Implementado (botón "Crear", requiere rol ADMINISTRADOR o COORDINADOR) |
 | Vincular clase local con evento remoto | Implementado (dropdown en DialogCrearClase) |
-| Geolocalización con coordenada predeterminada | Implementado (Santiago; cálculo Haversine; estado VALIDO/FUERA_DE_RADIO) |
-| Geolocalización con GPS real | Backlog (requiere Play Services; no cached offline) |
+| Geolocalización con GPS real | Implementado (`LocationManagerCompat`, sin Play Services, offline; Haversine + VALIDO/FUERA_DE_RADIO/SIN_UBICACION) |
 | C4 / alcance / mockups | Implementado (este directorio) |
-| Tests + JaCoCo ≥30 % | Implementado: 84 pruebas JVM, **50,0 % de líneas** (`./gradlew jacocoTestReport`) |
+| Tests + JaCoCo ≥30 % | Implementado: 128 pruebas JVM, **51,4 % de líneas** (`./gradlew jacocoTestReport`) |
 
 ## 6. Equivalencia de roles (rúbrica ↔ Cognito ↔ app)
 

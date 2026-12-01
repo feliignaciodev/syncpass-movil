@@ -89,7 +89,7 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 - **Descarga de cursos del servidor:** botón "Descargar" en Panel Docente trae los cursos creados en la web (admin) y los muestra con detalles (título, descripción, área, fechas, estado).
 - **Crear curso en servidor:** botón "Crear" en "Cursos del servidor" abre un formulario para crear cursos directamente en el backend (requiere rol ADMINISTRADOR o COORDINADOR).
 - **Vincular clase local con evento remoto:** al crear una clase local, se puede seleccionar un evento remoto del catálogo (dropdown). Al marcar asistencia, también se registra en `asistencias_offline` para sincronizar.
-- **Geolocalización con coordenada predeterminada:** usa Santiago (-33.4489, -70.6693) como coordenada fija. Calcula distancia Haversine al evento y determina estado (VALIDO/FUERA_DE_RADIO). Permisos declarados en manifest.
+- **Geolocalización con GPS real (sin Play Services):** `LocationManagerCompat.getCurrentLocation` (GPS, con red/fusionado de respaldo) con timeout de 15 s y respaldo a la última ubicación conocida (< 2 min); funciona sin internet. Pide `ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` en runtime. Calcula la distancia Haversine al evento y el estado (VALIDO/FUERA_DE_RADIO); sin permiso, con la ubicación apagada o sin fix guarda `SIN_UBICACION`. Se usa en "Registrar asistencia offline" (muestra precisión, distancia y estado) y al escanear el QR de un estudiante en una clase vinculada a un evento remoto.
 - **UI rediseñada:** logo SyncPass con gradiente, paleta de colores pasteles (verde salvia, menta, crema), bordes redondeados (16dp), tarjetas con elevación suave, secciones con encabezados y líneas decorativas, diálogo de detalle de curso estructurado.
 - **Eliminados botones demo** (Demo Profesor / Demo Alumno) del login.
 - **URL del backend:** ahora apunta a Vercel (`https://fullstack2-proyecto-kt.vercel.app/`) que reenvía a EC2, eliminando la dependencia directa de duckdns (bloqueado por FortiGuard).
@@ -111,11 +111,11 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 
 ## Pruebas y cobertura
 
-- **84 pruebas JVM** con fakes de DAOs, APIs, sesión y notificaciones (sin emulador).
+- **128 pruebas JVM** con fakes de DAOs, APIs, sesión, notificaciones y ubicación (sin emulador).
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
   - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 30 %.
-- Resultado: **50,0 % de líneas**, 44,7 % de instrucciones, 30,6 % de ramas.
+- Resultado: **51,4 % de líneas**, 47,4 % de instrucciones, 34,7 % de ramas.
 - Se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`) y la UI de Compose (`*Screen*`, diálogos de `feature/*/ui`, `core/designsystem`, temas), que no es lógica de negocio testeable en la JVM.
 
 ## Repositorios relacionados

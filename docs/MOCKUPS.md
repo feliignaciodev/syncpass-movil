@@ -264,7 +264,8 @@ Estados y comportamiento:
 - «Total inscritos» cuenta las filas de `asistencia_clase` de la clase (inscritos presentes y ausentes).
 - «Mostrar QR Clase» abre el diálogo de 4.11 con título «Código QR de la Clase» y contenido `CLASE_{claseId}`.
 - «Escanear Estudiante» abre el diálogo de 4.12 con título «Escanear QR de Estudiante», prompt «Apunta la cámara al código QR que muestra el estudiante en su perfil.» y el campo **prellenado con `ESTUDIANTE_2`** (atajo de demo: si se pulsa «Procesar QR» sin escanear, se marca al usuario local 2).
-  - QR válido → Toast «¡Estudiante {id} marcado como PRESENTE!» y el diálogo se cierra. Se guarda en Room con `esPresente = true` y respuestas en null; como el insert es `REPLACE`, si el estudiante ya había respondido, sus respuestas se pierden.
+  - QR válido → el diálogo se cierra y, al terminar, Toast «¡Estudiante {id} marcado como PRESENTE!». Se guarda en Room con `esPresente = true` y respuestas en null; como el insert es `REPLACE`, si el estudiante ya había respondido, sus respuestas se pierden.
+  - Si la clase está vinculada a un evento remoto, antes de abrir el escáner se piden los permisos de ubicación (denegado → Toast «Sin permiso de ubicación: la asistencia se guardará como SIN_UBICACION.»). Tras el QR se muestra «Obteniendo ubicación para la asistencia…» (máx. ~15 s), se guarda la asistencia pendiente con la ubicación del teléfono validada contra el evento y el Toast agrega «Ubicación: VALIDO (<d> m del evento)» / FUERA_DE_RADIO / SIN_UBICACION (<motivo>). Lo mismo aplica al «Escanear QR» del Panel Docente (4.4).
   - QR inválido → Toast «Código QR inválido. Formato esperado: ESTUDIANTE_{id}». El diálogo sigue abierto.
 - Contenido con scroll vertical. Sin barra inferior.
 
@@ -507,6 +508,12 @@ Estado **sin permiso de cámara**, en lugar de la vista previa:
 │ remoto:                                          │
 │ (         Evento: <nombre del evento>          ) │
 │ (            Participante: <alias>             ) │
+│ ──────────────────────────────────────────────── │
+│ Ubicación                                        │
+│ Precisión: ±<n> m                                │
+│ Distancia al evento: <d> m (radio: <r> m)        │
+│ Estado: VALIDO | FUERA_DE_RADIO                  │
+│ ( Reintentar )                                   │
 │                                                  │
 │              ‹ Cancelar ›  [ Guardar pendiente ] │
 └──────────────────────────────────────────────────┘
@@ -526,7 +533,9 @@ Estados:
 
 - **Sin catálogo:** el segundo texto cambia a «Descarga el catálogo para poder registrar asistencias.», los selectores muestran «Evento: Evento» / «Participante: Participante» deshabilitados y «Guardar pendiente» queda deshabilitado.
 - **Con catálogo:** se preseleccionan el primer evento y el primer participante. La lista de participantes es el catálogo completo: no se filtra por inscripción al evento.
-- **Éxito:** se guarda una `AsistenciaEntity` con `sincronizado = false`, `estadoValidacion = SIN_UBICACION` y latitud, longitud y distancia en null (no hay GPS). El diálogo se cierra y el Perfil muestra «Asistencia guardada como pendiente.».
+- **Ubicación:** al abrir se piden los permisos de ubicación (FINE + COARSE) y luego un fix real (GPS, máx. 15 s). Mientras tanto se ve «Obteniendo ubicación…» y «Guardar pendiente» queda deshabilitado. La distancia y el estado se recalculan al cambiar de evento.
+- **Sin ubicación:** con permiso denegado, ubicación del teléfono apagada (aparece «Activar ubicación», que abre los ajustes) o sin fix a tiempo, se muestra «Sin ubicación: <motivo>. Puedes guardar igual: quedará como SIN_UBICACION.» y «Estado: SIN_UBICACION». «Reintentar» vuelve a pedir permiso y ubicación.
+- **Éxito:** se guarda una `AsistenciaEntity` con `sincronizado = false`, la latitud, longitud y distancia mostradas y `estadoValidacion` VALIDO / FUERA_DE_RADIO (o SIN_UBICACION con las tres en null). El diálogo se cierra y el Perfil muestra «Asistencia guardada como pendiente. Ubicación: <estado> (<d> m del evento).».
 
 ### 4.14 Notificaciones del sistema (fuera de Compose; `feature/notificaciones/NotificationService.kt`)
 
@@ -591,7 +600,7 @@ Los requisitos son los RF/RNF/CU de `docs/ALCANCE.md`. «(local)» significa que
 | 11 | Responder Encuesta de Clase | `feature/asistencia/ui/StudentQuestionnaireScreen.kt` | RF-07, RF-08 | Parcial | Preguntas generadas desde el JSON, sin respuestas prellenadas, checkbox editable cuando ya hay registro. No sincroniza (ver backlog: encuesta post-evento) |
 | 12 | Perfil: tarjeta de usuario | `feature/perfil/ui/ProfileScreen.kt`, `feature/perfil/ui/ProfileViewModel.kt` | RF-13, RF-03 (logout) | Implementada | El QR usa el id local. El botón QR también aparece para el personal. Sin scroll |
 | 13 | Perfil: sección «Sincronización» | `feature/perfil/ui/ProfileScreen.kt`, `feature/sync/ui/SyncViewModel.kt` | RF-09, RF-10, RF-11, CU-04, CU-05 | Implementada | Aviso «sin conexión». Indicar cuándo corrió el reintento automático |
-| 14 | Diálogo «Registrar asistencia offline» | `feature/sync/ui/DialogRegistrarAsistenciaOffline.kt` | RF-10, CU-04 | Implementada | Sin QR ni GPS (`SIN_UBICACION`, RF-14). No filtra participantes por inscripción |
+| 14 | Diálogo «Registrar asistencia offline» | `feature/sync/ui/DialogRegistrarAsistenciaOffline.kt` | RF-10, RF-14, CU-04 | Implementada | GPS real con precisión, distancia y estado (sin verificar en dispositivo físico). Sin QR. No filtra participantes por inscripción |
 | 15 | Diálogo «Mostrar QR» | `core/designsystem/components/QrComponents.kt` (`DialogMostrarQr`) | RF-06, RF-13 | Implementada | — |
 | 16 | Diálogo «Escanear QR» + cámara | `core/designsystem/components/QrComponents.kt` (`DialogEscanearQr`, `CamaraEscanerQr`) | RF-06, RNF-05 | Implementada | — |
 | 17 | Estado vacío compartido | `core/designsystem/components/Estados.kt` | RNF-08 (coherencia UI) | Implementada | Componentes compartidos de carga y error |
@@ -606,7 +615,7 @@ Vistas que **no existen** en el entregable actual y están planificadas (de `doc
 | # | Vista planificada | Requisito | Qué mostraría | Base que ya existe en el código |
 |---|---|---|---|---|
 | B1 | Catálogo de cursos y eventos navegable | RF-09 (uso del catálogo) | Lista de proyectos → eventos (fecha, recinto, cupos) leída desde Room, también sin conexión | `ProyectoEntity`, `EventoEntity` e `InscripcionEntity` ya se guardan con «Descargar catálogo». Hoy solo se ven como opciones del selector «Evento» del diálogo offline |
-| B2 | Registro de asistencia por QR + GPS contra eventos del backend | RF-10, RF-14 | Escanear el QR del participante dentro de un evento, medir la distancia al recinto y fijar `estadoValidacion` | `AsistenciaEntity` ya tiene `latitud`, `longitud`, `distanciaMetros` y `estadoValidacion`. `EventoEntity` trae `latitud`, `longitud` y `radioMetros`. `DialogEscanearQr` es reutilizable. Hoy todo se guarda como `SIN_UBICACION` |
+| B2 | Registro de asistencia por QR + GPS contra eventos del backend | RF-10, RF-14 | Escanear el QR del participante dentro de un evento, medir la distancia al recinto y fijar `estadoValidacion` | `AsistenciaEntity` ya tiene `latitud`, `longitud`, `distanciaMetros` y `estadoValidacion`. `EventoEntity` trae `latitud`, `longitud` y `radioMetros`. `DialogEscanearQr` es reutilizable. La ubicación real ya se valida (registro offline y QR del docente en clases vinculadas); falta un escaneo por `participanteId` dentro de un evento del catálogo |
 | B3 | Encuesta post-evento del backend (satisfacción y utilidad 1–5 + comentario) | RF-08 (reemplazo) | Formulario que crea una encuesta pendiente y la sincroniza; reemplaza al cuestionario local de 4.9 | `EncuestaEntity`, `SyncRepository.registrarEncuestaLocal` y `POST api/sync/encuestas` existen, pero ninguna vista los usa |
 | B4 | «Mi QR» del estudiante con su `participanteId` | RF-13 | QR con el identificador de participante del backend | Hoy `DialogMostrarQr` muestra `ESTUDIANTE_{usuarioId local}`, que el backend no reconoce |
 | B5 | Métricas del evento para Administrador | — (sin RF en `ALCANCE.md`) | Asistentes, quórum y resultados de encuestas por evento | `EventoApi.metricasEvento` (`GET api/eventos/{id}/metricas`) y `MetricasEventoDto` declarados, sin ViewModel ni pantalla |

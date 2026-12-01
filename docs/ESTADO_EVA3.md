@@ -17,13 +17,13 @@
 - [x] Persistencia local Room + offline-first (asistencias/encuestas pendientes).
 - [x] Registro offline con evento/participante del catálogo y sincronización manual con botón (`SyncViewModel` + Perfil) y automática al recuperar red (`NetworkCallback` en la aplicación).
 - [x] Descarga de catálogo remoto.
-- [x] APIs nativas: cámara/QR (CameraX + ML Kit + ZXing) y notificaciones (ntfy/FCM parcial).
-- [x] Geolocalización con coordenada predeterminada (Santiago -33.4489, -70.6693): cálculo de distancia Haversine, estado VALIDO/FUERA_DE_RADIO. Permisos declarados en manifest. GPS real queda como backlog (requiere Play Services).
+- [x] APIs nativas: cámara/QR (CameraX + ML Kit + ZXing), notificaciones (ntfy/FCM parcial) y geolocalización.
+- [x] Geolocalización con GPS real sin Play Services (`LocationManagerCompat`, funciona sin internet): permiso en runtime, timeout 15 s con respaldo a la última ubicación conocida (< 2 min), distancia Haversine al evento y estado VALIDO/FUERA_DE_RADIO; sin permiso, GPS apagado o sin fix → SIN_UBICACION. Se aplica al registro offline (Perfil) y al escaneo QR del docente en clases vinculadas a un evento remoto.
 - [x] Descarga de cursos del servidor (botón "Descargar" + sección "Cursos del servidor" con detalles).
 - [x] Crear curso en servidor desde la app (botón "Crear" + diálogo, requiere rol ADMINISTRADOR o COORDINADOR).
 - [x] Vincular clase local con evento remoto (dropdown en DialogCrearClase).
 - [x] UI rediseñada (logo SyncPass, colores pasteles, bordes redondeados, diálogo de detalle de curso, secciones claras, se eliminaron demos).
-- [x] Tests: 84 pruebas JVM, 50 % cobertura (JaCoCo).
+- [x] Tests: 128 pruebas JVM, 51,4 % cobertura (JaCoCo).
 
 ### C. Documentación
 - [x] `ARQUITECTURA.md` con C1/C2 (real, sin API Gateway)/C3.
@@ -34,7 +34,7 @@
 
 ## 2. Pendiente / Backlog
 - [ ] Integrar la sincronización remota con el flujo local de `SessionScreen` (hoy existe un registro offline real separado que usa el catálogo remoto desde Perfil; unificar ambos modelos sería una migración controlada).
-- [x] Tests: 84 tests JVM, cobertura JaCoCo **50,0 % de líneas** (alcance: lógica de negocio; Compose/UI excluida). Reporte portable: `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`; mínimo verificable con `./gradlew jacocoTestCoverageVerification`.
+- [x] Tests: 128 tests JVM, cobertura JaCoCo **51,4 % de líneas** (alcance: lógica de negocio; Compose/UI excluida). Reporte portable: `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`; mínimo verificable con `./gradlew jacocoTestCoverageVerification`.
 - [x] Verificación real de Supabase/EC2/Cognito y E2E Android (20-11-2026): health UP, login real OK, sync E2E OK (catálogo + asistencia aceptada + idempotencia).
 - [ ] Notificaciones: historial persistido, deduplicación de recordatorios, credenciales FCM.
 - [ ] Refresh de token automático (actualmente `TokenAuthenticator` borra tokens ante 401).
@@ -45,8 +45,8 @@
 |---|---|
 | Backend & Cloud (código) | Preparado (nube no verificada) |
 | App Android (Compose, MVVM, Offline) | Implementado |
-| APIs nativas (Cámara/QR, Notificaciones) | Implementado (2 APIs) |
-| Geolocalización | No implementado |
+| APIs nativas (Cámara/QR, Notificaciones, Ubicación) | Implementado (3 APIs) |
+| Geolocalización | Implementado (GPS real, sin Play Services; sin verificar en dispositivo físico) |
 | Documentación C4 / Alcance / Mockups | Implementado |
-| Testing & Coverage | Implementado (84 tests JVM, 50,0 % de líneas) |
+| Testing & Coverage | Implementado (128 tests JVM, 51,4 % de líneas) |
 | Defensa individual | Pendiente |

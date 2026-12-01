@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.syncpassapp.core.database.local.entities.ClaseEntity
+import com.example.syncpassapp.core.database.repository.SyncRepository
+import com.example.syncpassapp.core.database.repository.UbicacionRepository
 import com.example.syncpassapp.core.database.repository.UniversidadRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,13 +20,16 @@ import javax.inject.Inject
 data class TeacherHomeUiState(
     val profesorId: Long = 0L,
     val clases: List<ClaseEntity> = emptyList(),
-    val filtroEstado: String = "TODOS" // "TODOS", "EN_CURSO", "FINALIZADO"
+    val filtroEstado: String = "TODOS", // "TODOS", "EN_CURSO", "FINALIZADO"
+    /** true mientras se obtiene la ubicación de una asistencia escaneada (máx. ~15 s). */
+    val obteniendoUbicacion: Boolean = false
 )
 
 @HiltViewModel
 class TeacherHomeViewModel @Inject constructor(
     private val repository: UniversidadRepository,
-    private val syncRepository: com.example.syncpassapp.core.database.repository.SyncRepository,
+    private val syncRepository: SyncRepository,
+    private val ubicacionRepository: UbicacionRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -35,10 +40,14 @@ class TeacherHomeViewModel @Inject constructor(
 
     private val _filtroEstado = MutableStateFlow("TODOS")
 
+    /** Asistencias escaneadas que aún esperan la ubicación (el docente puede seguir escaneando). */
+    private val _ubicacionesEnCurso = MutableStateFlow(0)
+
     val uiState: StateFlow<TeacherHomeUiState> = combine(
         repository.obtenerClasesPorProfesor(profesorId),
-        _filtroEstado
-    ) { clases, filtro ->
+        _filtroEstado,
+        _ubicacionesEnCurso
+    ) { clases, filtro, ubicacionesEnCurso ->
         val clasesFiltradas = when (filtro) {
             "EN_CURSO" -> clases.filter { it.estado == "EN_CURSO" }
             "FINALIZADO" -> clases.filter { it.estado == "FINALIZADO" }
@@ -47,7 +56,8 @@ class TeacherHomeViewModel @Inject constructor(
         TeacherHomeUiState(
             profesorId = profesorId,
             clases = clasesFiltradas,
-            filtroEstado = filtro
+            filtroEstado = filtro,
+            obteniendoUbicacion = ubicacionesEnCurso > 0
         )
     }.stateIn(
         scope = viewModelScope,
@@ -59,7 +69,15 @@ class TeacherHomeViewModel @Inject constructor(
         _filtroEstado.update { filtro }
     }
 
-    fun marcarEstudiantePresente(claseId: Long, estudianteId: Long, onSuccess: () -> Unit) {
+    /**
+     * Marca presente al estudiante en la clase local. Si la clase está vinculada a un evento
+     * remoto, además guarda la asistencia pendiente de sincronizar con la ubicación real del
+     * teléfono validada contra ese evento.
+     *
+     * @param onSuccess recibe el resumen de la validación de ubicación, o null si la clase no
+     * está vinculada a un evento remoto.
+     */
+    fun marcarEstudiantePresente(claseId: Long, estudianteId: Long, onSuccess: (detalleUbicacion: String?) -> Unit) {
         viewModelScope.launch {
             repository.registrarAsistenciaYCuestionario(
                 usuarioId = estudianteId,
@@ -67,28 +85,18 @@ class TeacherHomeViewModel @Inject constructor(
                 esPresente = true,
                 respuestasJson = null
             )
-            // Si la clase está vinculada a un evento remoto, también registrar en sync
-            val clase = repository.obtenerClasePorId(claseId)
-            val remoteEventoId = clase?.remoteEventoId
-            if (remoteEventoId != null) {
-                val asistencia = com.example.syncpassapp.core.database.local.entities.AsistenciaEntity(
-                    uuid = java.util.UUID.randomUUID().toString(),
-                    eventoId = remoteEventoId,
-                    participanteId = "W-$estudianteId",
-                    tipoParticipante = "ESTUDIANTE",
-                    timestamp = System.currentTimeMillis(),
-                    latitud = null,
-                    longitud = null,
-                    distanciaMetros = null,
-                    estadoValidacion = "SIN_UBICACION",
-                    inscritoEnSitio = true,
-                    registradoPor = null,
-                    dispositivoId = null,
-                    sincronizado = false
-                )
-                syncRepository.registrarAsistenciaLocal(asistencia)
+            val remoteEventoId = repository.obtenerClasePorId(claseId)?.remoteEventoId
+            val detalleUbicacion = if (remoteEventoId != null) {
+                _ubicacionesEnCurso.update { it + 1 }
+                try {
+                    registrarAsistenciaEventoRemoto(remoteEventoId, estudianteId, syncRepository, ubicacionRepository)
+                } finally {
+                    _ubicacionesEnCurso.update { it - 1 }
+                }
+            } else {
+                null
             }
-            onSuccess()
+            onSuccess(detalleUbicacion)
         }
     }
 

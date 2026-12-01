@@ -1,5 +1,8 @@
 package com.example.syncpassapp.core.database.repository
 
+import com.example.syncpassapp.core.common.location.Coordenada
+import com.example.syncpassapp.core.common.location.ResultadoValidacion
+import com.example.syncpassapp.core.common.location.ValidacionUbicacion
 import com.example.syncpassapp.core.database.local.entities.AsistenciaEntity
 import com.example.syncpassapp.core.database.local.entities.EncuestaEntity
 import com.example.syncpassapp.core.database.local.entities.EventoEntity
@@ -12,6 +15,7 @@ import com.example.syncpassapp.core.network.remote.model.AsistenciaDto
 import com.example.syncpassapp.core.network.remote.model.EncuestaDto
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -197,6 +201,44 @@ class SyncRepository @Inject constructor(
     /** Guarda una asistencia en Room con `sincronizado = false` (funciona sin red). */
     suspend fun registrarAsistenciaLocal(asistencia: AsistenciaEntity) {
         local.guardarAsistencia(asistencia)
+    }
+
+    /**
+     * Crea y guarda (sin red) una asistencia pendiente validando la ubicación real contra el
+     * evento del catálogo local ([ValidacionUbicacion]). Sin [coordenada] queda SIN_UBICACION
+     * con latitud, longitud y distancia en null; con coordenada se envían ambas (el backend
+     * rechaza una sola) y el servidor recalcula distancia y estado al sincronizar.
+     *
+     * @return la validación guardada, para informar el resultado en la UI.
+     */
+    suspend fun registrarAsistenciaPendiente(
+        eventoId: Long,
+        participanteId: String,
+        tipoParticipante: String,
+        coordenada: Coordenada?,
+        inscritoEnSitio: Boolean,
+        registradoPor: Long? = null,
+        dispositivoId: String? = null
+    ): ResultadoValidacion {
+        val validacion = ValidacionUbicacion.validar(coordenada, local.evento(eventoId))
+        local.guardarAsistencia(
+            AsistenciaEntity(
+                uuid = UUID.randomUUID().toString(),
+                eventoId = eventoId,
+                participanteId = participanteId,
+                tipoParticipante = tipoParticipante,
+                timestamp = System.currentTimeMillis(),
+                latitud = validacion.latitud,
+                longitud = validacion.longitud,
+                distanciaMetros = validacion.distanciaMetros,
+                estadoValidacion = validacion.estado.name,
+                inscritoEnSitio = inscritoEnSitio,
+                registradoPor = registradoPor,
+                dispositivoId = dispositivoId,
+                sincronizado = false
+            )
+        )
+        return validacion
     }
 
     /** Guarda una encuesta en Room con `sincronizado = false` (funciona sin red). */
