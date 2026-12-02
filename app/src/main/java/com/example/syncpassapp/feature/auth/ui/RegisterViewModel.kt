@@ -2,8 +2,7 @@ package com.example.syncpassapp.feature.auth.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.syncpassapp.core.network.remote.model.RegistroRequest
-import com.example.syncpassapp.feature.auth.data.AuthRepository
+import com.example.syncpassapp.core.database.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,12 +48,10 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = authRepository.registrar(
-                RegistroRequest(
-                    email = state.email.trim(),
-                    password = state.password,
-                    nombre = state.nombre.trim(),
-                    telefono = state.telefono.trim()
-                )
+                email = state.email.trim(),
+                password = state.password,
+                nombre = state.nombre.trim(),
+                telefono = state.telefono.trim()
             )
 
             result.fold(

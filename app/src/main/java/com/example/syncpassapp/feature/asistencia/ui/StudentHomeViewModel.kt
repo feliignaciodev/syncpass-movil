@@ -3,6 +3,7 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.database.local.model.UsuarioConRoles
 import com.example.syncpassapp.core.database.repository.UniversidadRepository
@@ -25,10 +26,7 @@ class StudentHomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    val estudianteId: Long = checkNotNull(
-        savedStateHandle.get<Long>("estudianteId")
-            ?: savedStateHandle.get<String>("estudianteId")?.toLongOrNull()
-    ) { "estudianteId es requerido" }
+    val estudianteId: Long = savedStateHandle.argumentoLong("estudianteId")
 
     val uiState: StateFlow<StudentHomeUiState> = combine(
         repository.obtenerUsuarioConRoles(estudianteId),

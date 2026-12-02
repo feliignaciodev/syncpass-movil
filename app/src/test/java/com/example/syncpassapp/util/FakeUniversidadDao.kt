@@ -11,6 +11,7 @@ import com.example.syncpassapp.core.database.local.model.RolConUsuarios
 import com.example.syncpassapp.core.database.local.model.UsuarioConRoles
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** DAO en memoria con solo el estado que necesitan las reglas de negocio. */
@@ -19,6 +20,8 @@ class FakeUniversidadDao : UniversidadDao {
     val clases = LinkedHashMap<Long, ClaseEntity>()
     val asistencias = LinkedHashMap<Pair<Long, Long>, AsistenciaClaseEntity>()
     private val _clases = MutableStateFlow<List<ClaseEntity>>(emptyList())
+    /** Cambia con cada escritura de asistencias, para que los Flow se actualicen como en Room. */
+    private val _asistenciasVersion = MutableStateFlow(0)
 
     private var siguienteClaseId = 1L
 
@@ -102,15 +105,29 @@ class FakeUniversidadDao : UniversidadDao {
         estudianteId: Long,
         claseId: Long
     ): Flow<AsistenciaClaseEntity?> =
-        MutableStateFlow(asistencias[estudianteId to claseId])
+        _asistenciasVersion.map { asistencias[estudianteId to claseId] }
 
     override fun getAllClases(): Flow<List<ClaseEntity>> = _clases
 
+    /** Como la relación de Room: clase + profesor + asistencias; null si falta la clase o el profesor. */
     override fun getClaseConDetalles(claseId: Long): Flow<ClaseConDetalles?> =
-        MutableStateFlow(null)
+        combine(_clases, _usuarios, _asistenciasVersion) { _, _, _ ->
+            val clase = clases[claseId]
+            val profesor = clase?.let { usuarios[it.profesorId] }
+            if (clase == null || profesor == null) {
+                null
+            } else {
+                ClaseConDetalles(
+                    clase = clase,
+                    profesor = profesor,
+                    asistencias = asistencias.values.filter { it.claseId == claseId }
+                )
+            }
+        }
 
     override suspend fun insertAsistencia(asistencia: AsistenciaClaseEntity) {
         asistencias[asistencia.usuarioId to asistencia.claseId] = asistencia
+        _asistenciasVersion.value++
     }
 
     override fun getEstudiantesPresentesEnClase(claseId: Long): Flow<List<AsistenciaClaseEntity>> =
@@ -121,6 +138,7 @@ class FakeUniversidadDao : UniversidadDao {
     override suspend fun deleteClase(clase: ClaseEntity) {
         clases.remove(clase.claseId)
         asistencias.keys.removeIf { it.second == clase.claseId }
+        _asistenciasVersion.value++
         publicarClases()
     }
 

@@ -1,7 +1,8 @@
 package com.example.syncpassapp.util
 
+import com.example.syncpassapp.core.common.auth.UserInfo
+import com.example.syncpassapp.core.database.repository.NotificacionesRepository
 import com.example.syncpassapp.core.datasource.local.SesionLocalDataSource
-import com.example.syncpassapp.core.datastore.UserInfo
 import com.example.syncpassapp.core.network.remote.AuthApi
 import com.example.syncpassapp.core.network.remote.model.ConfirmarRegistroRequest
 import com.example.syncpassapp.core.network.remote.model.LoginRequest
@@ -9,7 +10,9 @@ import com.example.syncpassapp.core.network.remote.model.LoginResponse
 import com.example.syncpassapp.core.network.remote.model.ReenviarCodigoRequest
 import com.example.syncpassapp.core.network.remote.model.RegistroRequest
 import com.example.syncpassapp.core.network.remote.model.UsuarioResponse
-import com.example.syncpassapp.feature.notificaciones.data.NotificacionesRepository
+import kotlinx.coroutines.awaitCancellation
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Response
 
 /** API de autenticación en memoria: responde lo configurado o lanza el error indicado. */
 class FakeAuthApi : AuthApi {
@@ -19,9 +22,18 @@ class FakeAuthApi : AuthApi {
     )
     var error: Exception? = null
 
+    /** Código HTTP con que responde el logout (204 = revocada en Cognito). */
+    var codigoLogout: Int = 204
+    var errorLogout: Exception? = null
+    /** Si es true el logout nunca responde (para probar el tiempo máximo). */
+    var logoutSinRespuesta: Boolean = false
+
     val logins = mutableListOf<LoginRequest>()
+    val registros = mutableListOf<RegistroRequest>()
     val confirmaciones = mutableListOf<ConfirmarRegistroRequest>()
     val reenvios = mutableListOf<ReenviarCodigoRequest>()
+    /** Valores del header Authorization recibidos en `POST /api/auth/logout`. */
+    val logouts = mutableListOf<String>()
 
     override suspend fun login(request: LoginRequest): LoginResponse {
         logins += request
@@ -30,6 +42,7 @@ class FakeAuthApi : AuthApi {
     }
 
     override suspend fun registrar(request: RegistroRequest): UsuarioResponse {
+        registros += request
         error?.let { throw it }
         return respuestaRegistro
     }
@@ -43,6 +56,17 @@ class FakeAuthApi : AuthApi {
         error?.let { throw it }
         reenvios += request
     }
+
+    override suspend fun logout(authorization: String): Response<Unit> {
+        logouts += authorization
+        errorLogout?.let { throw it }
+        if (logoutSinRespuesta) awaitCancellation()
+        return if (codigoLogout in 200..299) {
+            Response.success(codigoLogout, Unit)
+        } else {
+            Response.error(codigoLogout, "".toResponseBody(null))
+        }
+    }
 }
 
 /** Sesión en memoria: el "token" guardado se traduce al [UserInfo] que se configure. */
@@ -54,6 +78,10 @@ class FakeSesionLocalDataSource(
         private set
     var borrada = false
         private set
+    var borrados = 0
+        private set
+    /** Simula que DataStore falla al borrar (archivo inaccesible). */
+    var errorAlBorrar: Exception? = null
 
     override suspend fun guardarToken(token: String) {
         this.token = token
@@ -67,6 +95,8 @@ class FakeSesionLocalDataSource(
     override suspend fun tokenExpirado(): Boolean = expirado
 
     override suspend fun borrar() {
+        borrados++
+        errorAlBorrar?.let { throw it }
         token = null
         usuario = null
         borrada = true

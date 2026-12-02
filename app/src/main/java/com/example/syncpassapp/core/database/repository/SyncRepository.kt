@@ -15,6 +15,9 @@ import com.example.syncpassapp.core.network.remote.model.AsistenciaDto
 import com.example.syncpassapp.core.network.remote.model.EncuestaDto
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,6 +40,9 @@ class SyncRepository @Inject constructor(
     private val remote: SyncRemoteDataSource,
     private val local: SyncLocalDataSource
 ) {
+
+    /** Evita que una sincronización manual y una automática suban el mismo lote a la vez. */
+    private val sincronizacion = Mutex()
 
     /** Contadores reactivos para que la UI muestre los pendientes. */
     val asistenciasPendientes: Flow<Int> = local.contarAsistenciasPendientes()
@@ -167,10 +173,11 @@ class SyncRepository @Inject constructor(
      * aceptados y duplicados se marcan como sincronizados dentro de los métodos
      * específicos; los rechazados y los que fallan por red quedan pendientes
      * para el siguiente intento. Si una de las dos subidas falla, se propaga el
-     * error aunque la otra haya podido completarse.
+     * error aunque la otra haya podido completarse. Dos llamadas simultáneas
+     * (botón manual y red recuperada) se ejecutan una después de la otra.
      */
-    suspend fun sincronizarPendientes(): Result<ResumenSync?> {
-        return try {
+    suspend fun sincronizarPendientes(): Result<ResumenSync?> = sincronizacion.withLock {
+        try {
             val asistencias = sincronizarAsistenciasPendientes()
             val encuestas = sincronizarEncuestasPendientes()
 
@@ -196,6 +203,15 @@ class SyncRepository @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Reintento automático: cada vez que [redDisponible] emite (volvió internet) se suben los
+     * pendientes. No termina mientras el flujo siga activo; se cancela con el scope que la llama.
+     * `conflate` descarta avisos repetidos mientras hay una subida en curso (no se apilan lotes).
+     */
+    suspend fun sincronizarCadaVezQueVuelvaLaRed(redDisponible: Flow<Unit>) {
+        redDisponible.conflate().collect { sincronizarPendientes() }
     }
 
     /** Guarda una asistencia en Room con `sincronizado = false` (funciona sin red). */

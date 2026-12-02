@@ -54,6 +54,6 @@ Reemplazar el tópico por el del email con el que se inició sesión.
 
 - `app/src/main/java/com/example/syncpassapp/feature/notificaciones/NtfyTopics.kt`
 - `app/src/main/java/com/example/syncpassapp/feature/notificaciones/NotificationService.kt`
-- `app/src/main/java/com/example/syncpassapp/feature/notificaciones/data/NotificacionesRepository.kt`
+- `app/src/main/java/com/example/syncpassapp/core/database/repository/NotificacionesRepository.kt` y `core/datasource/local/NotificacionesLocalDataSource.kt`
 - `app/src/main/AndroidManifest.xml` (permisos y servicio)
 - `app/build.gradle.kts` (`NTFY_BASE_URL`)

@@ -1,11 +1,9 @@
-package com.example.syncpassapp.feature.notificaciones.data
+package com.example.syncpassapp.core.database.repository
 
-import android.content.Context
-import com.example.syncpassapp.feature.notificaciones.NotificationService
+import com.example.syncpassapp.core.datasource.local.NotificacionesLocalDataSource
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -13,10 +11,10 @@ import javax.inject.Singleton
 /**
  * Suscripción del usuario a las notificaciones remotas (ntfy).
  *
- * Los ViewModels piden "activar para este usuario" o "desactivar" a este
- * repositorio; el detalle de Android (arrancar o detener el servicio en primer
- * plano, que necesita un Context) queda en la implementación. Así ningún
- * ViewModel recibe un Context y en las pruebas se usa un fake.
+ * Los ViewModels piden "activar para este usuario" o "desactivar" a este repositorio;
+ * el detalle de Android (el servicio en primer plano, que necesita un Context) queda en
+ * [NotificacionesLocalDataSource]. Así ningún ViewModel ni repositorio recibe un Context
+ * y en las pruebas se usa un fake.
  */
 interface NotificacionesRepository {
     /** Empieza a escuchar los temas del usuario (los suyos y los generales). */
@@ -28,12 +26,15 @@ interface NotificacionesRepository {
 
 @Singleton
 class NotificacionesRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    private val local: NotificacionesLocalDataSource
 ) : NotificacionesRepository {
 
-    override fun activarPara(email: String?) = NotificationService.start(context, email)
+    /** Sin correo no hay tema que escuchar: no se arranca el servicio. */
+    override fun activarPara(email: String?) {
+        if (!email.isNullOrBlank()) local.iniciarEscucha(email)
+    }
 
-    override fun desactivar() = NotificationService.stop(context)
+    override fun desactivar() = local.detenerEscucha()
 }
 
 @Module

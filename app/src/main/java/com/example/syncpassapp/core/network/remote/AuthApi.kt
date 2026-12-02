@@ -6,7 +6,9 @@ import com.example.syncpassapp.core.network.remote.model.LoginResponse
 import com.example.syncpassapp.core.network.remote.model.ReenviarCodigoRequest
 import com.example.syncpassapp.core.network.remote.model.RegistroRequest
 import com.example.syncpassapp.core.network.remote.model.UsuarioResponse
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 interface AuthApi {
@@ -21,4 +23,11 @@ interface AuthApi {
 
     @POST("api/auth/registro/reenviar-codigo")
     suspend fun reenviarCodigo(@Body request: ReenviarCodigoRequest)
+
+    /**
+     * Revoca la sesión en Cognito (el backend llama a GlobalSignOut). Sin body; responde 204.
+     * El token va explícito porque al cerrar sesión ya se borró del teléfono.
+     */
+    @POST("api/auth/logout")
+    suspend fun logout(@Header("Authorization") authorization: String): Response<Unit>
 }

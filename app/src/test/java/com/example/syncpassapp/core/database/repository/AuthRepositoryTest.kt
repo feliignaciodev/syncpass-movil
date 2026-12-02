@@ -1,13 +1,14 @@
-package com.example.syncpassapp.feature.auth.data
+package com.example.syncpassapp.core.database.repository
 
 import com.example.syncpassapp.core.common.auth.Rol
 import com.example.syncpassapp.core.datasource.remote.AuthRemoteDataSource
 import com.example.syncpassapp.core.network.remote.model.LoginResponse
-import com.example.syncpassapp.core.network.remote.model.RegistroRequest
 import com.example.syncpassapp.core.network.remote.model.UsuarioDto
 import com.example.syncpassapp.util.FakeAuthApi
 import com.example.syncpassapp.util.FakeSesionLocalDataSource
 import com.example.syncpassapp.util.usuarioDePrueba
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,14 +91,19 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `registro, confirmacion y reenvio delegan en el backend`() = runTest {
+    fun `registro arma el DTO del backend, y confirmacion y reenvio delegan en el backend`() = runTest {
         val registrado = repository.registrar(
-            RegistroRequest(email = "ana@x.cl", password = "Clave#2026", nombre = "Ana", telefono = "+56911112222")
+            email = "ana@x.cl", password = "Clave#2026", nombre = "Ana", telefono = "+56911112222"
         )
         val confirmado = repository.confirmarRegistro("ana@x.cl", "123456")
         val reenviado = repository.reenviarCodigo("ana@x.cl")
 
         assertEquals("ana@x.cl", registrado.getOrThrow().email)
+        val enviado = api.registros.single()
+        assertEquals("ana@x.cl", enviado.email)
+        assertEquals("Clave#2026", enviado.password)
+        assertEquals("Ana", enviado.nombre)
+        assertEquals("+56911112222", enviado.telefono)
         assertTrue(confirmado.isSuccess)
         assertTrue(reenviado.isSuccess)
         assertEquals("123456", api.confirmaciones.single().codigo)
@@ -108,13 +114,13 @@ class AuthRepositoryTest {
     fun `registro, confirmacion y reenvio propagan el error del backend`() = runTest {
         api.error = IllegalStateException("400")
 
-        assertTrue(repository.registrar(RegistroRequest("a@x.cl", "x", "A", "+569")).isFailure)
+        assertTrue(repository.registrar("a@x.cl", "x", "A", "+569").isFailure)
         assertTrue(repository.confirmarRegistro("a@x.cl", "1").isFailure)
         assertTrue(repository.reenviarCodigo("a@x.cl").isFailure)
     }
 
     @Test
-    fun `logout borra la sesion y la sesion expone token, usuario y expiracion`() = runTest {
+    fun `la sesion expone token, usuario y expiracion`() = runTest {
         sesion.guardarToken("jwt")
         sesion.usuario = usuarioDePrueba("ADMINISTRADOR")
         sesion.expirado = true
@@ -122,10 +128,98 @@ class AuthRepositoryTest {
         assertEquals("jwt", repository.getAccessToken())
         assertEquals(Rol.ADMINISTRADOR, repository.getUserInfo()?.rolPrincipal)
         assertTrue(repository.isTokenExpired())
+    }
 
-        assertTrue(repository.logout())
+    // --- Logout: revoca en Cognito (best-effort) y siempre borra la sesión local ---
+
+    @Test
+    fun `logout revoca el token en el servidor con Bearer y borra la sesion local`() = runTest {
+        sesion.guardarToken("jwt-abc")
+
+        val resultado = repository.logout()
+
+        assertEquals(listOf("Bearer jwt-abc"), api.logouts)
+        assertEquals(ResultadoLogout(sesionLocalBorrada = true, revocadaEnServidor = true), resultado)
         assertTrue(sesion.borrada)
         assertNull(repository.getAccessToken())
-        assertFalse(sesion.token != null)
+    }
+
+    @Test
+    fun `logout sin red igual borra la sesion local`() = runTest {
+        sesion.guardarToken("jwt")
+        api.errorLogout = IOException("Unable to resolve host")
+
+        val resultado = repository.logout()
+
+        assertEquals(1, api.logouts.size)
+        assertTrue(resultado.sesionLocalBorrada)
+        assertFalse(resultado.revocadaEnServidor)
+        assertNull(sesion.token)
+    }
+
+    @Test
+    fun `logout con 401 o 500 del backend igual borra la sesion local`() = runTest {
+        for (codigo in listOf(401, 500)) {
+            sesion.guardarToken("jwt-$codigo")
+            api.codigoLogout = codigo
+
+            val resultado = repository.logout()
+
+            assertFalse("HTTP $codigo no es una revocación", resultado.revocadaEnServidor)
+            assertTrue(resultado.sesionLocalBorrada)
+            assertNull(sesion.token)
+        }
+        assertEquals(listOf("Bearer jwt-401", "Bearer jwt-500"), api.logouts)
+    }
+
+    @Test
+    fun `logout sin token guardado no llama al backend`() = runTest {
+        val resultado = repository.logout()
+
+        assertTrue(api.logouts.isEmpty())
+        assertEquals(ResultadoLogout(sesionLocalBorrada = true, revocadaEnServidor = false), resultado)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `logout no espera mas que el tiempo maximo si el servidor no responde`() = runTest {
+        sesion.guardarToken("jwt")
+        api.logoutSinRespuesta = true
+
+        val resultado = repository.logout()
+
+        assertEquals(AuthRepository.TIEMPO_MAXIMO_REVOCACION_MS, currentTime)
+        assertFalse(resultado.revocadaEnServidor)
+        assertTrue(resultado.sesionLocalBorrada)
+    }
+
+    @Test
+    fun `logout borra la sesion antes de llamar al servidor`() = runTest {
+        sesion.guardarToken("jwt")
+        var tokenGuardadoDuranteLaLlamada: String? = "sin llamar"
+        val apiQueObserva = object : com.example.syncpassapp.core.network.remote.AuthApi by api {
+            override suspend fun logout(authorization: String): retrofit2.Response<Unit> {
+                tokenGuardadoDuranteLaLlamada = sesion.token
+                return api.logout(authorization)
+            }
+        }
+        val repo = AuthRepository(AuthRemoteDataSource(apiQueObserva), sesion)
+
+        repo.logout()
+
+        assertNull(tokenGuardadoDuranteLaLlamada)
+        assertEquals(listOf("Bearer jwt"), api.logouts)
+    }
+
+    @Test
+    fun `si borrar la sesion local falla igual se intenta revocar en el servidor`() = runTest {
+        sesion.guardarToken("jwt")
+        sesion.errorAlBorrar = IOException("disco lleno")
+
+        val resultado = repository.logout()
+
+        assertFalse(resultado.sesionLocalBorrada)
+        assertTrue(resultado.revocadaEnServidor)
+        assertEquals(listOf("Bearer jwt"), api.logouts)
     }
 }

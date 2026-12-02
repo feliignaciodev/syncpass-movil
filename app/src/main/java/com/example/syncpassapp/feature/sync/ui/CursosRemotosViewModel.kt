@@ -4,9 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.syncpassapp.core.database.local.entities.EventoEntity
 import com.example.syncpassapp.core.database.local.entities.ProyectoEntity
+import com.example.syncpassapp.core.database.repository.CursoRepository
 import com.example.syncpassapp.core.database.repository.SyncRepository
-import com.example.syncpassapp.core.datasource.remote.CursoRemoteDataSource
-import com.example.syncpassapp.core.network.remote.model.CursoCreateRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,13 +15,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Expone los cursos (proyectos) descargados del backend y permite refrescarlos.
- * Los ViewModels de la app móvil no llaman a Retrofit directamente; delegan en [SyncRepository].
+ * Expone los cursos (proyectos) descargados del backend, permite refrescarlos y crear uno.
+ * Solo depende de repositorios: [SyncRepository] (catálogo) y [CursoRepository] (crear curso).
  */
 @HiltViewModel
 class CursosRemotosViewModel @Inject constructor(
     private val syncRepository: SyncRepository,
-    private val cursoRemote: CursoRemoteDataSource
+    private val cursoRepository: CursoRepository
 ) : ViewModel() {
 
     val cursos: StateFlow<List<ProyectoEntity>> = syncRepository.obtenerCursosRemotos()
@@ -74,26 +73,23 @@ class CursosRemotosViewModel @Inject constructor(
         viewModelScope.launch {
             _creando.value = true
             _mensaje.value = null
-            try {
-                cursoRemote.crear(
-                    CursoCreateRequest(
-                        titulo = titulo,
-                        descripcion = descripcion,
-                        areaTematica = areaTematica,
-                        unidadVecinal = unidadVecinal,
-                        fechaInicio = fechaInicio,
-                        fechaTermino = fechaTermino,
-                        estado = estado
-                    )
-                )
+            val resultado = cursoRepository.crearCurso(
+                titulo = titulo,
+                descripcion = descripcion,
+                areaTematica = areaTematica,
+                unidadVecinal = unidadVecinal,
+                fechaInicio = fechaInicio,
+                fechaTermino = fechaTermino,
+                estado = estado
+            )
+            if (resultado.isSuccess) {
                 _mensaje.value = "Curso creado exitosamente."
-                // Refrescar la lista
+                // Refrescar la lista con el catálogo del servidor.
                 syncRepository.descargarYGuardarCatalogo()
-            } catch (e: Exception) {
-                _mensaje.value = e.message ?: "No se pudo crear el curso."
-            } finally {
-                _creando.value = false
+            } else {
+                _mensaje.value = resultado.exceptionOrNull()?.message ?: "No se pudo crear el curso."
             }
+            _creando.value = false
         }
     }
 

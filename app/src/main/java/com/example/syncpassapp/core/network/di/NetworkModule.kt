@@ -1,14 +1,11 @@
 ﻿package com.example.syncpassapp.core.network.di
 
-import android.content.Context
 import com.example.syncpassapp.BuildConfig
 import com.example.syncpassapp.core.network.remote.AuthApi
 import com.example.syncpassapp.core.network.remote.CursoApi
-import com.example.syncpassapp.core.network.remote.EventoApi
 import com.example.syncpassapp.core.network.remote.SyncApi
 import com.example.syncpassapp.core.network.remote.TokenAuthenticator
 import com.example.syncpassapp.core.network.remote.TokenInterceptor
-import com.example.syncpassapp.core.network.remote.UsuarioApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,10 +20,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
+    /** Cliente HTTP: adjunta el token ([TokenInterceptor]) y maneja el 401 ([TokenAuthenticator]). */
     @Provides
     @Singleton
     fun provideOkHttpClient(
-        @dagger.hilt.android.qualifiers.ApplicationContext context: Context,
         tokenInterceptor: TokenInterceptor,
         tokenAuthenticator: TokenAuthenticator
     ): OkHttpClient {
@@ -71,19 +68,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideEventoApi(retrofit: Retrofit): EventoApi {
-        return retrofit.create(EventoApi::class.java)
-    }
-
-    @Provides
-    @Singleton
     fun provideCursoApi(retrofit: Retrofit): CursoApi {
         return retrofit.create(CursoApi::class.java)
-    }
-
-    @Provides
-    @Singleton
-    fun provideUsuarioApi(retrofit: Retrofit): UsuarioApi {
-        return retrofit.create(UsuarioApi::class.java)
     }
 }

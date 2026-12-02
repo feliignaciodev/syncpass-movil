@@ -49,7 +49,7 @@ Para generar el reporte de cobertura (JaCoCo):
 .\gradlew.bat jacocoTestReport
 # Reporte HTML en: app\build\reports\jacoco\jacocoTestReport\html\index.html
 .\gradlew.bat jacocoTestCoverageVerification
-# Falla si la cobertura de líneas baja del 30 %
+# Falla si la cobertura de líneas baja del 50 %
 ```
 
 ## Servidor configurado y ambientes
@@ -114,8 +114,8 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 - **128 pruebas JVM** con fakes de DAOs, APIs, sesión, notificaciones y ubicación (sin emulador).
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
-  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 30 %.
-- Resultado: **51,4 % de líneas**, 47,4 % de instrucciones, 34,7 % de ramas.
+  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 50 %.
+- Resultado: **74,7 % de líneas** (193 pruebas), 69,2 % de instrucciones, 48,6 % de ramas.
 - Se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`) y la UI de Compose (`*Screen*`, diálogos de `feature/*/ui`, `core/designsystem`, temas), que no es lógica de negocio testeable en la JVM.
 
 ## Repositorios relacionados

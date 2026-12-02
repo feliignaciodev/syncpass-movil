@@ -105,19 +105,20 @@ flowchart TB
 |---|---|---|
 | View — Screens | `feature/*/ui` | `LoginScreen`, `RegisterScreen`, `TeacherHomeScreen`, `SessionScreen`, `SessionDetailScreen`, `SessionEditScreen`, `StudentHomeScreen`, `StudentQuestionnaireScreen`, `ProfileScreen`, `DialogRegistrarAsistenciaOffline` |
 | View — Components | `core/designsystem` | `PantallaBase`, `Tarjetas`, `Estados`, `QrComponents` (cámara/QR), tema |
-| ViewModel | `feature/*/ui` | `LoginViewModel`, `SesionViewModel`, `RegisterViewModel`, `TeacherHomeViewModel`, `Session*ViewModel`, `Student*ViewModel`, `ProfileViewModel`, `SyncViewModel` |
-| Model — Repository | `core/database/repository`, `feature/auth/data`, `feature/notificaciones/data` | `SyncRepository`, `UniversidadRepository`, `UbicacionRepository`, `AuthRepository`, `NotificacionesRepository` |
-| Model — Datasource | `core/datasource/local`, `core/datasource/remote` | `SyncLocalDataSource`, `UniversidadLocalDataSource`, `SesionLocalDataSource`, `UbicacionLocalDataSource` (`LocationManager`), `SyncRemoteDataSource`, `AuthRemoteDataSource` |
-| Model — Local | `core/database/local`, `core/datastore` | Room: `AppDatabase`, `SyncPassDao`, `UniversidadDao`, entidades · DataStore: `TokenDataStore` |
-| Model — Remote | `core/network/remote` | Retrofit: `AuthApi`, `SyncApi`, `EventoApi`, `UsuarioApi`, DTOs; `TokenInterceptor`, `TokenAuthenticator` |
-| Inyección | `*/di`, módulos Hilt | `DatabaseModule`, `NetworkModule`, `DataStoreModule`, `SesionDataSourceModule`, `UbicacionDataSourceModule`, `UbicacionRepositoryModule`, `NotificacionesModule` |
+| ViewModel | `feature/*/ui` | `LoginViewModel`, `SesionViewModel`, `RegisterViewModel`, `TeacherHomeViewModel`, `Session*ViewModel`, `Student*ViewModel`, `ProfileViewModel`, `SyncViewModel`, `CursosRemotosViewModel` |
+| Model — Repository | `core/database/repository` | `SyncRepository`, `UniversidadRepository`, `UbicacionRepository`, `AuthRepository`, `CursoRepository`, `NotificacionesRepository`, `ConectividadRepository` |
+| Model — Datasource | `core/datasource/local`, `core/datasource/remote` | `SyncLocalDataSource`, `UniversidadLocalDataSource`, `SesionLocalDataSource` + `TokenDataStore` (DataStore), `UbicacionLocalDataSource` (`LocationManager`), `ConectividadLocalDataSource` (`ConnectivityManager`), `NotificacionesLocalDataSource` (servicio ntfy), `SyncRemoteDataSource`, `AuthRemoteDataSource`, `CursoRemoteDataSource` |
+| Model — Local | `core/database/local` | Room: `AppDatabase`, `SyncPassDao`, `UniversidadDao`, entidades y relaciones |
+| Model — Remote | `core/network/remote` | Retrofit: `AuthApi`, `SyncApi`, `CursoApi`, DTOs; `TokenInterceptor`, `TokenAuthenticator` |
+| Inyección | `*/di`, módulos Hilt | `DatabaseModule`, `NetworkModule`, `DataStoreModule`, `*DataSourceModule`, `*RepositoryModule`, `NotificacionesModule` |
 
 ### 3.2 Reglas que cumple el código (verificables con `grep`)
 - **Las Screens** no llaman Retrofit ni DAO: usan `hiltViewModel()` y `collectAsState()`.
 - **Los ViewModels dependen solo de repositorios** (y de `SavedStateHandle` para los argumentos de navegación). Ninguno importa un DAO, una API de Retrofit, DataStore ni `Context`.
-- **Los repositorios no conocen Room, Retrofit ni DataStore:** trabajan contra los datasources. `SyncRepository` coordina `SyncLocalDataSource` + `SyncRemoteDataSource` (offline-first); `AuthRepository` usa `AuthRemoteDataSource` + `SesionLocalDataSource`.
-- **Solo los datasources** usan `SyncPassDao`, `UniversidadDao`, `AuthApi`, `SyncApi` y `TokenDataStore`. La excepción es la infraestructura HTTP (`TokenInterceptor`, `TokenAuthenticator`), que lee el token para armar cada request.
-- **Notificaciones:** arrancar o detener el servicio en primer plano necesita un `Context`; eso vive en `NotificacionesRepositoryImpl`. Los ViewModels solo piden `activarPara(email)` / `desactivar()` a la interfaz `NotificacionesRepository`.
+- **Los repositorios no conocen Room, Retrofit, DataStore ni `Context`:** trabajan contra los datasources. `SyncRepository` coordina `SyncLocalDataSource` + `SyncRemoteDataSource` (offline-first); `AuthRepository` usa `AuthRemoteDataSource` + `SesionLocalDataSource`; `CursoRepository` arma el DTO de `/api/cursos`.
+- **Solo los datasources** usan `SyncPassDao`, `UniversidadDao`, `AuthApi`, `SyncApi`, `CursoApi`, DataStore (`TokenDataStore`) y los servicios del sistema (`LocationManager`, `ConnectivityManager`, el servicio de notificaciones). La infraestructura HTTP (`TokenInterceptor`, `TokenAuthenticator`) lee y borra el token a través de `SesionLocalDataSource`.
+- **Notificaciones:** arrancar o detener el servicio en primer plano necesita un `Context`; eso vive en `AndroidNotificacionesLocalDataSource`. Los ViewModels solo piden `activarPara(email)` / `desactivar()` a la interfaz `NotificacionesRepository`.
+- **Red:** solo `AndroidConectividadLocalDataSource` usa `ConnectivityManager`; `SyncPassApplication` observa `ConectividadRepository.redDisponible()` y llama a `SyncRepository.sincronizarCadaVezQueVuelvaLaRed()`.
 - **Ubicación:** solo `AndroidUbicacionLocalDataSource` usa `LocationManager`/`Context`; los ViewModels piden `obtenerUbicacionActual()` a la interfaz `UbicacionRepository` (en tests, un fake). El permiso se pide en Compose (`rememberSolicitudPermisoUbicacion`).
 - **Lógica de negocio:** inscripción, presencia y cuestionario en `UniversidadRepository`; mapeo DTO ↔ entidad y marcado de sincronizados en `SyncRepository`; validación de ubicación (Haversine, VALIDO / FUERA_DE_RADIO / SIN_UBICACION) en `core/common/location/ValidacionUbicacion`; roles en `core/common/auth/Rol`.
 
@@ -135,9 +136,9 @@ flowchart TB
 ### 3.4 Detalles conocidos (no bloqueantes)
 - Hay dos modelos de datos: el **modelo SyncPass** (catálogo, asistencias y encuestas offline que se sincronizan con el backend) y el **modelo local de clases** (`Clase`/`Usuario`/`Rol` en Room, usado por las pantallas de clases y cuestionario), que solo vive en el teléfono.
 - `SessionScreen`/`StudentHomeScreen` validan el QR en la propia Screen (mejorable).
-- `TokenAuthenticator` **no** renueva tokens automáticamente: ante un 401 borra tokens y devuelve `null`.
+- `TokenAuthenticator` **no** renueva tokens automáticamente (el backend no tiene refresh): ante un 401 del token guardado borra la sesión y devuelve `null`; un 401 de un token viejo no toca la sesión actual.
 - Room usa `fallbackToDestructiveMigration()`: un cambio de esquema borraría los pendientes no sincronizados. Antes de cambiar entidades hay que escribir migraciones explícitas.
-- Hay dos paquetes de tema: `ui/theme` (usado por `MainActivity`) y `core/designsystem/theme`.
+- `NotificationService` (servicio en primer plano) abre su propia conexión SSE a ntfy con OkHttp y usa `NotificationManager`: es un componente Android, no pasa por un datasource remoto (mejora pendiente).
 
 ## 4. Flujos principales
 
@@ -146,13 +147,14 @@ flowchart TB
 2. `SesionLocalDataSource` guarda el token en DataStore; el rol sale del usuario que devuelve el backend o, si no viene, de `cognito:groups` del token.
 3. Navegación por rol (§3.3) y `NotificacionesRepository.activarPara(email)`.
 4. Al reabrir la app, `SesionViewModel` lee el token guardado, revisa su expiración y entra directo al inicio que corresponde; si no hay sesión válida, vuelve al login.
+5. **Logout:** `ProfileViewModel.logout()` → `AuthRepository.logout()`: borra primero la sesión local (siempre, aunque no haya red) y luego, best-effort y con máximo 5 s, `AuthRemoteDataSource.logout()` → `POST /api/auth/logout` con `Authorization: Bearer <token>` (el backend hace GlobalSignOut en Cognito y responde 204). Al terminar navega al login.
 
 ### 4.2 Offline-first (asistencias) — flujo unificado
 1. **Descargar catálogo** desde Perfil → Room con eventos, participantes, proyectos e inscripciones remotos.
 2. **Registrar asistencia offline** (Perfil → "Registrar asistencia offline"): elegir evento y participante del catálogo → guardar en `asistencias_offline` con UUID y `sincronizado = false`. Antes pide el permiso y la ubicación real del teléfono (§5) y calcula la distancia Haversine al evento para fijar `estadoValidacion` (VALIDO/FUERA_DE_RADIO); sin permiso, con la ubicación apagada o sin fix en 15 s queda `SIN_UBICACION` con latitud/longitud/distancia en null.
 3. **Marcar presente en una clase local vinculada:** si la `ClaseEntity` tiene `remoteEventoId`, al escanear el QR de un estudiante (Panel Docente o `SessionScreen`), también se registra en `asistencias_offline` con el ID del evento remoto, el participante como `W-<estudianteId>` (formato walk-in que el backend acepta y crea automáticamente) y la ubicación real del teléfono del docente validada contra ese `EventoEntity` del catálogo local.
 4. **Sincronización manual:** botón "Sincronizar pendientes" en Perfil → `SyncViewModel` → `SyncRepository.sincronizarPendientes()` → lotes a `/api/sync/asistencias` y `/api/sync/encuestas`.
-5. **Sincronización automática:** `SyncPassApplication` registra un `ConnectivityManager.NetworkCallback` y reintenta cuando vuelve la red (mientras el proceso está vivo).
+5. **Sincronización automática:** `AndroidConectividadLocalDataSource` registra un `ConnectivityManager.NetworkCallback`; `SyncPassApplication` reintenta vía `SyncRepository` cuando vuelve la red (mientras el proceso está vivo).
 6. Se envían lotes a `/api/sync/asistencias` y `/api/sync/encuestas`. Los UUID aceptados y duplicados se marcan `sincronizado = true`; rechazados y errores de red permanecen pendientes para el siguiente reintento.
 
 ```mermaid
@@ -180,12 +182,12 @@ sequenceDiagram
 ```
 
 ### 4.3 Sincronización explícita + automática
-La manual está en `feature/sync/ui/SyncViewModel` + sección "Sincronización" de `ProfileScreen`. La automática se registra en `SyncPassApplication`, sin duplicar sincronizaciones simultáneas en el proceso de la app. WorkManager queda como mejora futura para sincronizar también con la app cerrada.
+La manual está en `feature/sync/ui/SyncViewModel` + sección "Sincronización" de `ProfileScreen`. La automática se registra en `SyncPassApplication`; un `Mutex` en `SyncRepository.sincronizarPendientes()` evita que la manual y la automática suban el mismo lote a la vez. WorkManager queda como mejora futura para sincronizar también con la app cerrada.
 
 ## 5. APIs nativas utilizadas (≥2)
 1. **Cámara + escaneo QR:** CameraX + ML Kit Barcode + ZXing (permiso `CAMERA`, solicitud en runtime).
 2. **Notificaciones + servicio en primer plano:** canales, `NotificationManager`, foreground service, SSE de ntfy, reconexión.
-3. **Estado de red:** `ConnectivityManager.NetworkCallback` para reintentar la sincronización al recuperar internet.
+3. **Estado de red:** `ConnectivityManager.NetworkCallback` (en `AndroidConectividadLocalDataSource`) para reintentar la sincronización al recuperar internet.
 4. **Geolocalización (GPS real, sin Play Services):** `LocationManagerCompat.getCurrentLocation` (androidx.core) en `AndroidUbicacionLocalDataSource`. Con permiso preciso usa GPS (funciona sin internet) y, en paralelo como respaldo, red / proveedor fusionado (API 31+); timeout de 15 s con `CancellationSignal` y, si no hay fix, la última ubicación conocida de menos de 2 min. Permisos `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` pedidos en runtime (`RequestMultiplePermissions`). `ValidacionUbicacion` calcula la distancia Haversine al evento y el estado; el backend la recalcula con la latitud/longitud recibidas (se envían ambas o ninguna).
 
 ## 6. Estado de la nube (verificado 20-11-2026)
@@ -202,9 +204,9 @@ La manual está en `feature/sync/ui/SyncViewModel` + sección "Sincronización" 
 - Datos semilla desactivados en producción (`SYNCPASS_DATOS_SEMILLA=false`).
 
 ## 7. Pruebas y cobertura
-- 128 pruebas JVM (`app/src/test`) con *fakes* de DAOs, APIs, sesión, notificaciones y ubicación (sin emulador): repositorios, datasources (a través de los repositorios), ViewModels (`Login`, `Sesion`, `Profile`, `Sync`, `TeacherHome`, `Session`), validación de ubicación (Haversine, borde del radio), roles, QR y navegación.
+- 193 pruebas JVM (`app/src/test`) con *fakes* de DAOs, APIs, sesión, notificaciones, conectividad y ubicación (sin emulador): repositorios, datasources (DataStore real sobre archivo temporal; Retrofit/OkHttp reales con un backend falso como último interceptor), todos los ViewModels, interceptor del token y manejo del 401, logout con revocación en Cognito (sin red, 401/500, timeout), validación de ubicación, roles, QR y navegación.
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
-  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 30 %.
-- Resultado (01-12-2026): **51,4 % de líneas**, 47,4 % de instrucciones, 34,7 % de ramas.
+  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 50 %.
+- Resultado (02-12-2026): **74,7 % de líneas** (1401/1876), 69,2 % de instrucciones, 48,6 % de ramas.
 - Se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`) y la UI de Compose (`*Screen*`, diálogos de `feature/*/ui`, `core/designsystem`, temas), que no es lógica de negocio testeable en la JVM. La lista comentada está en `app/build.gradle.kts`.

@@ -117,15 +117,14 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
+            // El ViewModel borra la sesión y revoca el token en el servidor; navega al terminar.
             Button(
-                onClick = {
-                    viewModel.logout()
-                    onLogout()
-                },
+                onClick = { viewModel.logout(onFinalizado = onLogout) },
+                enabled = !uiState.cerrandoSesion,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Cerrar Sesión")
+                Text(if (uiState.cerrandoSesion) "Cerrando sesión…" else "Cerrar Sesión")
             }
         } ?: run {
             Text("Cargando perfil...")

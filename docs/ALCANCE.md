@@ -34,7 +34,7 @@
 | RNF-03 | Persistencia local offline-first (Room). |
 | RNF-04 | Sincronización explícita (botón) y reintento automático al recuperar red. |
 | RNF-05 | Al menos 2 APIs nativas (cámara/QR, notificaciones, estado de red). |
-| RNF-06 | Pruebas unitarias + cobertura mínima 30 % verificable (`./gradlew jacocoTestCoverageVerification`). |
+| RNF-06 | Pruebas unitarias + cobertura mínima 50 % de líneas verificable (`./gradlew jacocoTestCoverageVerification`). |
 | RNF-07 | Documentación C4 y alcance. |
 | RNF-08 | Coherencia entre docs e implementación. |
 
@@ -83,7 +83,7 @@
 | Vincular clase local con evento remoto | Implementado (dropdown en DialogCrearClase) |
 | Geolocalización con GPS real | Implementado (`LocationManagerCompat`, sin Play Services, offline; Haversine + VALIDO/FUERA_DE_RADIO/SIN_UBICACION) |
 | C4 / alcance / mockups | Implementado (este directorio) |
-| Tests + JaCoCo ≥30 % | Implementado: 128 pruebas JVM, **51,4 % de líneas** (`./gradlew jacocoTestReport`) |
+| Tests + JaCoCo ≥50 % | Implementado: 193 pruebas JVM, **74,7 % de líneas** (`./gradlew jacocoTestReport`) |
 
 ## 6. Equivalencia de roles (rúbrica ↔ Cognito ↔ app)
 

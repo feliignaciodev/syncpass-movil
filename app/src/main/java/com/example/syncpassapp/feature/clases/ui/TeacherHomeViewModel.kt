@@ -3,6 +3,7 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.database.repository.SyncRepository
 import com.example.syncpassapp.core.database.repository.UbicacionRepository
@@ -33,10 +34,7 @@ class TeacherHomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    val profesorId: Long = checkNotNull(
-        savedStateHandle.get<Long>("profesorId")
-            ?: savedStateHandle.get<String>("profesorId")?.toLongOrNull()
-    ) { "profesorId es requerido" }
+    val profesorId: Long = savedStateHandle.argumentoLong("profesorId")
 
     private val _filtroEstado = MutableStateFlow("TODOS")
 

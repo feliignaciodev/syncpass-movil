@@ -1,7 +1,6 @@
 package com.example.syncpassapp.core.datasource.local
 
-import com.example.syncpassapp.core.datastore.TokenDataStore
-import com.example.syncpassapp.core.datastore.UserInfo
+import com.example.syncpassapp.core.common.auth.UserInfo
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

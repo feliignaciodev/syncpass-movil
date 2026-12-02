@@ -6,9 +6,9 @@ import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.database.local.entities.RolEntity
 import com.example.syncpassapp.core.database.local.entities.UsuarioEntity
 import com.example.syncpassapp.core.database.repository.UniversidadRepository
-import com.example.syncpassapp.feature.auth.data.AuthRepository
-import com.example.syncpassapp.feature.auth.data.AuthResult
-import com.example.syncpassapp.feature.notificaciones.data.NotificacionesRepository
+import com.example.syncpassapp.core.database.repository.AuthRepository
+import com.example.syncpassapp.core.database.repository.AuthResult
+import com.example.syncpassapp.core.database.repository.NotificacionesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

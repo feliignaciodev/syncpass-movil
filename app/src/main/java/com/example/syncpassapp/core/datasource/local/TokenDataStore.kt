@@ -1,4 +1,4 @@
-﻿package com.example.syncpassapp.core.datastore
+package com.example.syncpassapp.core.datasource.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -8,7 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.auth0.jwt.JWT
 import com.auth0.jwt.interfaces.DecodedJWT
-import com.example.syncpassapp.core.common.auth.Rol
+import com.example.syncpassapp.core.common.auth.UserInfo
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -39,6 +39,10 @@ object DataStoreModule {
     ): TokenDataStore = TokenDataStore(context.tokensDataStore)
 }
 
+/**
+ * Acceso de bajo nivel a DataStore (Preferences) para los tokens de la sesión.
+ * Solo lo usa [DataStoreSesionLocalDataSource]: ninguna otra capa toca DataStore.
+ */
 class TokenDataStore internal constructor(
     private val dataStore: DataStore<Preferences>
 ) {
@@ -105,21 +109,3 @@ class TokenDataStore internal constructor(
         } else true
     }
 }
-
-data class UserInfo(
-    val userId: String?,
-    val email: String?,
-    val name: String?,
-    val phone: String?,
-    val groups: List<String>
-) {
-    /** Perfiles de la rúbrica según los grupos de Cognito (ver [Rol]). */
-    val roles: Set<Rol> = Rol.desdeGrupos(groups)
-
-    /** Perfil que decide la navegación y el que se muestra en Perfil. */
-    val rolPrincipal: Rol = Rol.principal(roles)
-
-    /** Docente, Voluntario o Administrador: entra al inicio docente. */
-    val esPersonal: Boolean = rolPrincipal.esPersonal
-}
-

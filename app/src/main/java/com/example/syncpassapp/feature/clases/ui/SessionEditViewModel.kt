@@ -3,16 +3,15 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.database.repository.UniversidadRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class SessionEditUiState(
@@ -30,10 +29,7 @@ class SessionEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    val claseId: Long = checkNotNull(
-        savedStateHandle.get<Long>("claseId")
-            ?: savedStateHandle.get<String>("claseId")?.toLongOrNull()
-    ) { "claseId es requerido" }
+    val claseId: Long = savedStateHandle.argumentoLong("claseId")
 
     private val _uiState = MutableStateFlow(SessionEditUiState(claseId = claseId))
     val uiState: StateFlow<SessionEditUiState> = _uiState.asStateFlow()
@@ -42,23 +38,22 @@ class SessionEditViewModel @Inject constructor(
         cargarClase()
     }
 
+    // Las funciones suspend de Room ya son main-safe: no hace falta cambiar a Dispatchers.IO.
     private fun cargarClase() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                val clase = repository.obtenerClasePorId(claseId)
-                if (clase != null) {
-                    _uiState.update {
-                        it.copy(
-                            claseActual = clase,
-                            nombre = clase.nombre,
-                            descripcion = clase.descripcion,
-                            cuestionarioJson = clase.cuestionarioEstructuraJson,
-                            isLoading = false
-                        )
-                    }
-                } else {
-                    _uiState.update { it.copy(isLoading = false) }
+            val clase = repository.obtenerClasePorId(claseId)
+            if (clase != null) {
+                _uiState.update {
+                    it.copy(
+                        claseActual = clase,
+                        nombre = clase.nombre,
+                        descripcion = clase.descripcion,
+                        cuestionarioJson = clase.cuestionarioEstructuraJson,
+                        isLoading = false
+                    )
                 }
+            } else {
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
@@ -81,16 +76,14 @@ class SessionEditViewModel @Inject constructor(
         val nuevaDescripcion = _uiState.value.descripcion
         val nuevoJson = _uiState.value.cuestionarioJson
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             val actualizada = actual.copy(
                 nombre = nuevoNombre,
                 descripcion = nuevaDescripcion,
                 cuestionarioEstructuraJson = nuevoJson
             )
             repository.actualizarClase(actualizada)
-            withContext(Dispatchers.Main) {
-                onSuccess()
-            }
+            onSuccess()
         }
     }
 }

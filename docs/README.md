@@ -22,5 +22,5 @@
 ```bash
 ./gradlew testDebugUnitTest                 # pruebas JVM
 ./gradlew jacocoTestReport                  # reporte en app/build/reports/jacoco/jacocoTestReport/html/index.html
-./gradlew jacocoTestCoverageVerification    # falla si la cobertura de líneas baja del 30 %
+./gradlew jacocoTestCoverageVerification    # falla si la cobertura de líneas baja del 50 %
 ```

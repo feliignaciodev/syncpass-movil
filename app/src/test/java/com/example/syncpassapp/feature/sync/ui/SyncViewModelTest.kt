@@ -268,4 +268,36 @@ class SyncViewModelTest {
         assertEquals(1, estado.pendientesAsistencias)
         assertEquals(listOf("a1"), dao.getAsistenciasPendientes().map { it.uuid })
     }
+
+    @Test
+    fun `error sin mensaje usa el texto generico de red`() = runTest {
+        observarUiState()
+        dao.insertEncuesta(encuesta("e1"))
+        api.errorEncuestas = IOException()
+
+        viewModel.sincronizarPendientes()
+
+        assertEquals(
+            "Error de red. Los registros pendientes se conservan.",
+            viewModel.uiState.value.mensaje
+        )
+        assertEquals(1, viewModel.uiState.value.pendientesEncuestas)
+    }
+
+    @Test
+    fun `descargar catalogo sin red marca error y limpiar mensaje lo quita`() = runTest {
+        observarUiState()
+        api.errorCatalogo = IOException("Unable to resolve host")
+
+        viewModel.descargarCatalogo()
+
+        assertTrue(viewModel.uiState.value.esError)
+        assertFalse(viewModel.uiState.value.isDownloading)
+        assertEquals("Unable to resolve host", viewModel.uiState.value.mensaje)
+
+        viewModel.limpiarMensaje()
+
+        assertNull(viewModel.uiState.value.mensaje)
+        assertFalse(viewModel.uiState.value.esError)
+    }
 }

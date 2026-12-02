@@ -3,6 +3,7 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.model.ClaseConDetalles
 import com.example.syncpassapp.core.database.repository.SyncRepository
 import com.example.syncpassapp.core.database.repository.UbicacionRepository
@@ -32,10 +33,7 @@ class SessionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    val claseId: Long = checkNotNull(
-        savedStateHandle.get<Long>("claseId")
-            ?: savedStateHandle.get<String>("claseId")?.toLongOrNull()
-    ) { "claseId es requerido" }
+    val claseId: Long = savedStateHandle.argumentoLong("claseId")
 
     private val _ubicacionesEnCurso = MutableStateFlow(0)
 

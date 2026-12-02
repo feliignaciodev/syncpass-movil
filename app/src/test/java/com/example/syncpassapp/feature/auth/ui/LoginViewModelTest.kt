@@ -8,7 +8,7 @@ import com.example.syncpassapp.core.datasource.local.UniversidadLocalDataSource
 import com.example.syncpassapp.core.datasource.remote.AuthRemoteDataSource
 import com.example.syncpassapp.core.network.remote.model.LoginResponse
 import com.example.syncpassapp.core.network.remote.model.UsuarioDto
-import com.example.syncpassapp.feature.auth.data.AuthRepository
+import com.example.syncpassapp.core.database.repository.AuthRepository
 import com.example.syncpassapp.util.FakeAuthApi
 import com.example.syncpassapp.util.FakeNotificacionesRepository
 import com.example.syncpassapp.util.FakeSesionLocalDataSource

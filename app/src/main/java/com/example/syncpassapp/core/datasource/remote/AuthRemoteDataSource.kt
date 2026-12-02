@@ -1,6 +1,7 @@
 package com.example.syncpassapp.core.datasource.remote
 
 import com.example.syncpassapp.core.network.remote.AuthApi
+import com.example.syncpassapp.core.network.remote.TokenInterceptor
 import com.example.syncpassapp.core.network.remote.model.ConfirmarRegistroRequest
 import com.example.syncpassapp.core.network.remote.model.LoginRequest
 import com.example.syncpassapp.core.network.remote.model.LoginResponse
@@ -28,4 +29,14 @@ class AuthRemoteDataSource @Inject constructor(
         api.confirmar(ConfirmarRegistroRequest(email, codigo))
 
     suspend fun reenviarCodigo(email: String) = api.reenviarCodigo(ReenviarCodigoRequest(email))
+
+    /**
+     * `POST /api/auth/logout` con `Authorization: Bearer <accessToken>`: el backend hace
+     * GlobalSignOut en Cognito y desde ese momento rechaza el token.
+     *
+     * @return true si el backend confirmó la revocación (2xx, normalmente 204).
+     * Los errores de red se propagan como excepción.
+     */
+    suspend fun logout(accessToken: String): Boolean =
+        api.logout(TokenInterceptor.bearer(accessToken)).isSuccessful
 }

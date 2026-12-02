@@ -164,8 +164,7 @@ val clasesGeneradasExcluidas = listOf(
     "**/feature/*/ui/*Dialog*$*.class",
     "**/core/designsystem/theme/*",
     "**/core/designsystem/components/*",
-    "**/core/designsystem/components/*$*",
-    "**/ui/theme/*"
+    "**/core/designsystem/components/*$*"
 )
 
 val raizBuildCobertura = layout.buildDirectory.get().asFile
@@ -217,10 +216,10 @@ val jacocoTestReport = tasks.register<JacocoReport>("jacocoTestReport") {
 }
 
 // ./gradlew jacocoTestCoverageVerification
-//   → falla si la cobertura de líneas baja del 30 % (mínimo exigido por la rúbrica).
+//   → falla si la cobertura de líneas baja del 50 % (mínimo exigido por la rúbrica).
 tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     group = "verification"
-    description = "Verifica la cobertura mínima de líneas (30 %)."
+    description = "Verifica la cobertura mínima de líneas (50 %)."
     dependsOn(jacocoTestReport)
     sourceDirectories.setFrom(fuentesCobertura)
     classDirectories.setFrom(clasesCobertura)
@@ -230,7 +229,7 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = "0.30".toBigDecimal()
+                minimum = "0.50".toBigDecimal()
             }
         }
     }

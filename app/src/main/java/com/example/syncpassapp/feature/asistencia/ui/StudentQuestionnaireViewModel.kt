@@ -3,11 +3,11 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.entities.AsistenciaClaseEntity
 import com.example.syncpassapp.core.database.local.model.ClaseConDetalles
 import com.example.syncpassapp.core.database.repository.UniversidadRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class StudentQuestionnaireUiState(
@@ -34,15 +33,9 @@ class StudentQuestionnaireViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    val claseId: Long = checkNotNull(
-        savedStateHandle.get<Long>("claseId")
-            ?: savedStateHandle.get<String>("claseId")?.toLongOrNull()
-    ) { "claseId es requerido" }
+    val claseId: Long = savedStateHandle.argumentoLong("claseId")
 
-    val estudianteId: Long = checkNotNull(
-        savedStateHandle.get<Long>("estudianteId")
-            ?: savedStateHandle.get<String>("estudianteId")?.toLongOrNull()
-    ) { "estudianteId es requerido" }
+    val estudianteId: Long = savedStateHandle.argumentoLong("estudianteId")
 
     private val _esPresenteState = MutableStateFlow(true)
     private val _respuesta1State = MutableStateFlow("Sí, asistí a la sesión de hoy")
@@ -88,7 +81,8 @@ class StudentQuestionnaireViewModel @Inject constructor(
 
     fun guardarEncuestaYAsistencia(onSuccess: () -> Unit) {
         val currentState = uiState.value
-        viewModelScope.launch(Dispatchers.IO) {
+        // Las funciones suspend de Room ya son main-safe: no hace falta cambiar a Dispatchers.IO.
+        viewModelScope.launch {
             val jsonRespuestas = if (currentState.esPresente) {
                 "{\"respuestas\":[\"${currentState.respuesta1}\", \"${currentState.respuesta2}\"]}"
             } else null
@@ -100,9 +94,7 @@ class StudentQuestionnaireViewModel @Inject constructor(
                 respuestasJson = jsonRespuestas
             )
 
-            withContext(Dispatchers.Main) {
-                onSuccess()
-            }
+            onSuccess()
         }
     }
 }
