@@ -174,6 +174,45 @@ class SyncViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Reporta al backend la ubicación actual del alumno para un evento (vigencia de 5 minutos),
+     * para que pueda acreditar asistencia dentro del área configurada. Requiere conexión.
+     */
+    fun reportarUbicacionAlumno(eventoId: Long, participanteId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(obteniendoUbicacion = true, mensaje = null, esError = false) }
+            val ubicacion = ubicacionRepository.obtenerUbicacionActual()
+            val coordenada = ubicacion.coordenada
+            if (coordenada == null) {
+                _uiState.update {
+                    it.copy(
+                        obteniendoUbicacion = false,
+                        mensaje = "No se pudo obtener tu ubicación. Activa el GPS y concede el permiso.",
+                        esError = true
+                    )
+                }
+                return@launch
+            }
+            val resultado = syncRepository.reportarUbicacionAlumno(eventoId, participanteId, coordenada)
+            _uiState.update { estado ->
+                if (resultado.isSuccess) {
+                    estado.copy(
+                        obteniendoUbicacion = false,
+                        mensaje = "Ubicación reportada. Tienes 5 minutos para registrar la asistencia dentro del área.",
+                        esError = false
+                    )
+                } else {
+                    estado.copy(
+                        obteniendoUbicacion = false,
+                        mensaje = "No se pudo reportar la ubicación: " +
+                            (resultado.exceptionOrNull()?.message ?: "revisa la conexión") + ".",
+                        esError = true
+                    )
+                }
+            }
+        }
+    }
+
     fun limpiarMensaje() {
         _uiState.value = _uiState.value.copy(mensaje = null, esError = false)
     }

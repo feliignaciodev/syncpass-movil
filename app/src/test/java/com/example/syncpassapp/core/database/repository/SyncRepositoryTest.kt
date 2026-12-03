@@ -232,4 +232,29 @@ class SyncRepositoryTest {
         assertEquals(-70.66, guardada.longitud!!, 0.0)
         assertNull(guardada.distanciaMetros)
     }
+
+    @Test
+    fun `reportarUbicacionAlumno envia la coordenada y propaga el resultado`() = runTest {
+        val api = FakeSyncApi()
+        val repository = SyncRepository(SyncRemoteDataSource(api), SyncLocalDataSource(FakeSyncPassDao()))
+
+        val resultado = repository.reportarUbicacionAlumno(10L, "W-99", Coordenada(-33.4489, -70.6693))
+
+        assertTrue(resultado.isSuccess)
+        val reporte = api.ubicacionesReportadas.single()
+        assertEquals(10L, reporte.eventoId)
+        assertEquals("W-99", reporte.participanteId)
+        assertEquals(-33.4489, reporte.latitud, 0.0)
+        assertEquals(-70.6693, reporte.longitud, 0.0)
+    }
+
+    @Test
+    fun `reportarUbicacionAlumno sin red devuelve fallo`() = runTest {
+        val api = FakeSyncApi().apply { errorUbicacion = RuntimeException("sin red") }
+        val repository = SyncRepository(SyncRemoteDataSource(api), SyncLocalDataSource(FakeSyncPassDao()))
+
+        val resultado = repository.reportarUbicacionAlumno(10L, "W-99", Coordenada(-33.4489, -70.6693))
+
+        assertTrue(resultado.isFailure)
+    }
 }

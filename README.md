@@ -112,11 +112,11 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 
 ## Pruebas y cobertura
 
-- **197 pruebas JVM** con fakes de DAOs, APIs, sesión y notificaciones, más **Robolectric** para el `Service` de notificaciones (sin emulador, sin red).
+- **199 pruebas JVM** con fakes de DAOs, APIs, sesión y notificaciones, más **Robolectric** para el `Service` de notificaciones (sin emulador, sin red).
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
   - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 80 %.
-- Resultado (03-12-2026): **80,6 % de líneas** (1512/1876), 72,8 % de instrucciones, 52,4 % de ramas.
+- Resultado (03-12-2026): **80,7 % de líneas** (1557/1930), 72,8 % de instrucciones, 52,4 % de ramas.
 - JaCoCo incluye las clases cargadas por Robolectric (`isIncludeNoLocationClasses = true`, `excludes = jdk.internal.*`). Solo se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`); la lógica propia, incluida la UI, cuenta para la métrica.
 
 ## Repositorios relacionados

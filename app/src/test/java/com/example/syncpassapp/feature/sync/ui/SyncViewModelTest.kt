@@ -300,4 +300,30 @@ class SyncViewModelTest {
         assertNull(viewModel.uiState.value.mensaje)
         assertFalse(viewModel.uiState.value.esError)
     }
+
+    @Test
+    fun `reportarUbicacionAlumno envia la coordenada al backend`() = runTest {
+        observarUiState()
+        ubicacion.resultado = FakeUbicacionRepository.fix(-33.4489, -70.6693)
+
+        viewModel.reportarUbicacionAlumno(5L, "W-99")
+        testScheduler.advanceUntilIdle()
+
+        val reporte = api.ubicacionesReportadas.single()
+        assertEquals(5L, reporte.eventoId)
+        assertEquals("W-99", reporte.participanteId)
+        assertFalse(viewModel.uiState.value.esError)
+    }
+
+    @Test
+    fun `reportarUbicacionAlumno sin fix avisa error`() = runTest {
+        observarUiState()
+        ubicacion.resultado = com.example.syncpassapp.core.common.location.ResultadoUbicacion.NoDisponible
+
+        viewModel.reportarUbicacionAlumno(5L, "W-99")
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.esError)
+        assertTrue(api.ubicacionesReportadas.isEmpty())
+    }
 }

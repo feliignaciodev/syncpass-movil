@@ -12,5 +12,7 @@ data class AsistenciaDto(
     val estadoValidacion: String,
     val inscritoEnSitio: Boolean,
     val registradoPor: Long?,
-    val dispositivoId: String?
+    val dispositivoId: String?,
+    /** true en el flujo QR: el backend exige ubicación válida del alumno además de la del docente. */
+    val requiereUbicacionAlumno: Boolean = false
 )

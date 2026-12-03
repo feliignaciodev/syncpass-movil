@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.syncpassapp.core.common.qr.CodigoQr
+import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.designsystem.components.DialogEscanearQr
 import com.example.syncpassapp.core.designsystem.components.EstadoVacio
 import com.example.syncpassapp.core.designsystem.components.IndicadorObteniendoUbicacion
@@ -45,6 +46,8 @@ fun TeacherHomeScreen(
     val context = LocalContext.current
     var showDialogCrearCursoRemoto by remember { mutableStateOf(false) }
     var showDialogEscanearEstudiante by remember { mutableStateOf(false) }
+    // Clase usada por el escaneo QR: determina tanto el permiso de GPS como el registro.
+    var claseParaQr by remember { mutableStateOf<ClaseEntity?>(null) }
     var cursoSeleccionado by remember { mutableStateOf<com.example.syncpassapp.core.database.local.entities.ProyectoEntity?>(null) }
 
     val solicitarPermisoUbicacion = rememberSolicitudPermisoUbicacion { concedido ->
@@ -103,9 +106,12 @@ fun TeacherHomeScreen(
                 subtitulo = "Escanea el código QR de tus estudiantes de forma rápida y segura.",
                 textoBoton = "Escanear Estudiante",
                 onClickAccion = {
-                    if (uiState.clases.firstOrNull()?.remoteEventoId != null) {
+                    val claseConEvento = uiState.clases.firstOrNull { it.remoteEventoId != null }
+                    if (claseConEvento != null) {
+                        claseParaQr = claseConEvento
                         solicitarPermisoUbicacion()
                     } else {
+                        claseParaQr = uiState.clases.firstOrNull()
                         showDialogEscanearEstudiante = true
                     }
                 }
@@ -283,12 +289,12 @@ fun TeacherHomeScreen(
                 onQrEscaneado = { codigoEscaneado ->
                     val estudianteId = CodigoQr.Estudiante.leer(codigoEscaneado)
                     if (estudianteId != null) {
-                        val primeraClase = uiState.clases.firstOrNull()
-                        if (primeraClase != null) {
-                            viewModel.marcarEstudiantePresente(primeraClase.claseId, estudianteId) { detalleUbicacion ->
+                        val claseQr = claseParaQr ?: uiState.clases.firstOrNull()
+                        if (claseQr != null) {
+                            viewModel.marcarEstudiantePresente(claseQr.claseId, estudianteId) { detalleUbicacion ->
                                 Toast.makeText(
                                     context,
-                                    "Estudiante $estudianteId marcado como PRESENTE en ${primeraClase.nombre}" +
+                                    "Estudiante $estudianteId marcado como PRESENTE en ${claseQr.nombre}" +
                                         (detalleUbicacion?.let { ". Ubicación: $it" } ?: ""),
                                     Toast.LENGTH_LONG
                                 ).show()

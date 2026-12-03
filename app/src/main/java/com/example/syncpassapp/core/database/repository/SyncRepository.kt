@@ -14,6 +14,7 @@ import com.example.syncpassapp.core.datasource.remote.SyncRemoteDataSource
 import com.example.syncpassapp.core.network.remote.model.AsistenciaDto
 import com.example.syncpassapp.core.network.remote.model.EncuestaDto
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
+import com.example.syncpassapp.core.network.remote.model.UbicacionAlumnoRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.sync.Mutex
@@ -124,7 +125,8 @@ class SyncRepository @Inject constructor(
                     estadoValidacion = it.estadoValidacion,
                     inscritoEnSitio = it.inscritoEnSitio,
                     registradoPor = it.registradoPor,
-                    dispositivoId = it.dispositivoId
+                    dispositivoId = it.dispositivoId,
+                    requiereUbicacionAlumno = it.requiereUbicacionAlumno
                 )
             }
 
@@ -234,7 +236,8 @@ class SyncRepository @Inject constructor(
         coordenada: Coordenada?,
         inscritoEnSitio: Boolean,
         registradoPor: Long? = null,
-        dispositivoId: String? = null
+        dispositivoId: String? = null,
+        requiereUbicacionAlumno: Boolean = false
     ): ResultadoValidacion {
         val validacion = ValidacionUbicacion.validar(coordenada, local.evento(eventoId))
         local.guardarAsistencia(
@@ -251,10 +254,31 @@ class SyncRepository @Inject constructor(
                 inscritoEnSitio = inscritoEnSitio,
                 registradoPor = registradoPor,
                 dispositivoId = dispositivoId,
-                sincronizado = false
+                sincronizado = false,
+                requiereUbicacionAlumno = requiereUbicacionAlumno
             )
         )
         return validacion
+    }
+
+    /**
+     * El dispositivo del alumno reporta su ubicación actual para un evento (vigencia de 5 minutos en el backend).
+     * Requiere red; se usa para que el servidor valide la presencia del alumno además del docente.
+     */
+    suspend fun reportarUbicacionAlumno(eventoId: Long, participanteId: String, coordenada: Coordenada): Result<Unit> {
+        return try {
+            remote.reportarUbicacionAlumno(
+                UbicacionAlumnoRequest(
+                    eventoId = eventoId,
+                    participanteId = participanteId,
+                    latitud = coordenada.latitud,
+                    longitud = coordenada.longitud
+                )
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     /** Guarda una encuesta en Room con `sincronizado = false` (funciona sin red). */

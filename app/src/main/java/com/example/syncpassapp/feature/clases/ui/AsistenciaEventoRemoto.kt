@@ -25,7 +25,9 @@ internal suspend fun registrarAsistenciaEventoRemoto(
         participanteId = "W-$estudianteId", // formato walk-in que el backend acepta
         tipoParticipante = "ESTUDIANTE",
         coordenada = ubicacion.coordenada,
-        inscritoEnSitio = true
+        inscritoEnSitio = true,
+        // Validación de doble lado: el backend exige también que el alumno reporte su ubicación para este evento.
+        requiereUbicacionAlumno = true
     )
     return ValidacionUbicacion.describir(validacion, ubicacion)
 }

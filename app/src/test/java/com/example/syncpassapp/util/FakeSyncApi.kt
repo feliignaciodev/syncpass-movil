@@ -5,6 +5,7 @@ import com.example.syncpassapp.core.network.remote.model.AsistenciaLoteRequest
 import com.example.syncpassapp.core.network.remote.model.CatalogoResponse
 import com.example.syncpassapp.core.network.remote.model.EncuestaLoteRequest
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
+import com.example.syncpassapp.core.network.remote.model.UbicacionAlumnoRequest
 
 /** API en memoria: registra llamadas y permite simular respuestas y fallos. */
 class FakeSyncApi : SyncApi {
@@ -43,6 +44,14 @@ class FakeSyncApi : SyncApi {
         lotesEncuestas.add(request)
         errorEncuestas?.let { throw it }
         return resultadoEncuestas
+    }
+
+    val ubicacionesReportadas = mutableListOf<UbicacionAlumnoRequest>()
+    var errorUbicacion: Exception? = null
+
+    override suspend fun reportarUbicacionAlumno(request: UbicacionAlumnoRequest) {
+        ubicacionesReportadas.add(request)
+        errorUbicacion?.let { throw it }
     }
 
     companion object {

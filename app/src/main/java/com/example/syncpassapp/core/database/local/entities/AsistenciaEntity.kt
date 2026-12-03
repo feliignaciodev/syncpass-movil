@@ -17,5 +17,7 @@ data class AsistenciaEntity(
     val inscritoEnSitio: Boolean,
     val registradoPor: Long?,
     val dispositivoId: String?,
-    val sincronizado: Boolean = false
+    val sincronizado: Boolean = false,
+    // true cuando la marca la hace el docente escaneando QR: el backend exige también la ubicación del alumno.
+    val requiereUbicacionAlumno: Boolean = false
 )

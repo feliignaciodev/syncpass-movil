@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.syncpassapp.core.common.qr.CodigoQr
 import com.example.syncpassapp.core.designsystem.components.DialogMostrarQr
+import com.example.syncpassapp.core.designsystem.components.MENSAJE_SIN_PERMISO_UBICACION
 import com.example.syncpassapp.core.designsystem.components.TarjetaSeccion
+import com.example.syncpassapp.core.designsystem.components.rememberSolicitudPermisoUbicacion
 import com.example.syncpassapp.feature.perfil.ui.ProfileViewModel
 import com.example.syncpassapp.feature.sync.ui.SyncViewModel
 import com.example.syncpassapp.feature.sync.ui.DialogRegistrarAsistenciaOffline
@@ -47,6 +51,19 @@ fun ProfileScreen(
     val syncUiState by syncViewModel.uiState.collectAsState()
     var showDialogQrEstudiante by remember { mutableStateOf(false) }
     var showDialogOffline by remember { mutableStateOf(false) }
+    var showDialogReportarUbicacion by remember { mutableStateOf(false) }
+    val eventoParaReporte = remember { mutableStateOf<Long?>(null) }
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+
+    val solicitarPermisoReporte = rememberSolicitudPermisoUbicacion { concedido ->
+        if (!concedido) {
+            android.widget.Toast.makeText(contexto, MENSAJE_SIN_PERMISO_UBICACION, android.widget.Toast.LENGTH_LONG).show()
+        } else {
+            eventoParaReporte.value?.let { idEvento ->
+                syncViewModel.reportarUbicacionAlumno(idEvento, "W-${uiState.usuarioId}")
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -110,6 +127,16 @@ fun ProfileScreen(
                             Icon(imageVector = Icons.Default.Share, contentDescription = null)
                             Spacer(modifier = Modifier.padding(4.dp))
                             Text("Mi Código QR de Estudiante")
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedButton(
+                            onClick = { showDialogReportarUbicacion = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !syncUiState.obteniendoUbicacion
+                        ) {
+                            Text("Reportar mi ubicación para registrar asistencia")
                         }
                     }
                 }
@@ -216,6 +243,42 @@ fun ProfileScreen(
                 subtitulo = "Muestra este código al profesor durante la clase para registrar tu asistencia.",
                 contenidoQr = CodigoQr.Estudiante.generar(uiState.usuarioId),
                 onDismiss = { showDialogQrEstudiante = false }
+            )
+        }
+
+        if (showDialogReportarUbicacion) {
+            AlertDialog(
+                onDismissRequest = { showDialogReportarUbicacion = false },
+                title = { Text("¿En qué evento estás?") },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Elige el evento; se reportará tu ubicación GPS. Tienes 5 minutos para que te registren.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        if (syncUiState.eventos.isEmpty()) {
+                            Text("No hay eventos descargados. Descarga el catálogo primero.")
+                        } else {
+                            syncUiState.eventos.forEach { evento ->
+                                OutlinedButton(
+                                    onClick = {
+                                        eventoParaReporte.value = evento.id
+                                        solicitarPermisoReporte()
+                                    },
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Text(evento.nombre)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showDialogReportarUbicacion = false }) { Text("Cerrar") }
+                }
             )
         }
     }

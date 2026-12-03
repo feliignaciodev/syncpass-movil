@@ -83,7 +83,7 @@
 | Vincular clase local con evento remoto | Implementado (dropdown en DialogCrearClase) |
 | Geolocalización con GPS real | Implementado (`LocationManagerCompat`, sin Play Services, offline; Haversine + VALIDO/FUERA_DE_RADIO/SIN_UBICACION) |
 | C4 / alcance / mockups | Implementado (este directorio) |
-| Tests + JaCoCo ≥80 % | Implementado: 197 pruebas JVM (incluye Robolectric), **80,6 % de líneas** (`./gradlew jacocoTestReport`) |
+| Tests + JaCoCo ≥80 % | Implementado: 199 pruebas JVM (incluye Robolectric), **80,7 % de líneas** (`./gradlew jacocoTestReport`) |
 
 ## 6. Equivalencia de roles (rúbrica ↔ Cognito ↔ app)
 

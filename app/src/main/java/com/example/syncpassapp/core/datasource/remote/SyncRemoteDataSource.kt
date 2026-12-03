@@ -7,6 +7,7 @@ import com.example.syncpassapp.core.network.remote.model.CatalogoResponse
 import com.example.syncpassapp.core.network.remote.model.EncuestaDto
 import com.example.syncpassapp.core.network.remote.model.EncuestaLoteRequest
 import com.example.syncpassapp.core.network.remote.model.ResultadoSyncResponse
+import com.example.syncpassapp.core.network.remote.model.UbicacionAlumnoRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,4 +30,7 @@ class SyncRemoteDataSource @Inject constructor(
     /** `POST /api/sync/encuestas`: misma respuesta que las asistencias. */
     suspend fun enviarEncuestas(encuestas: List<EncuestaDto>): ResultadoSyncResponse =
         api.sincronizarEncuestas(EncuestaLoteRequest(encuestas))
+
+    /** `POST /api/sync/ubicaciones`: reporta la coordenada actual del alumno para un evento. */
+    suspend fun reportarUbicacionAlumno(request: UbicacionAlumnoRequest) = api.reportarUbicacionAlumno(request)
 }
