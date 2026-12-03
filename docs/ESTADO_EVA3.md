@@ -24,7 +24,7 @@
 - [x] Vincular clase local con evento remoto (dropdown en DialogCrearClase).
 - [x] UI rediseñada (logo SyncPass, colores pasteles, bordes redondeados, diálogo de detalle de curso, secciones claras, se eliminaron demos).
 - [x] QR para docentes/admin (botón "Escanear QR" en Panel Docente para marcar estudiantes presentes).
-- [x] Tests: 193 pruebas JVM, 50,0 % cobertura (JaCoCo).
+- [x] Tests: 197 pruebas JVM (Robolectric incluido), 80,6 % cobertura de líneas (JaCoCo, umbral 80 %).
 
 ### C. Documentación
 - [x] `ARQUITECTURA.md` con C1/C2 (real, sin API Gateway)/C3.

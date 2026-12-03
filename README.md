@@ -49,7 +49,7 @@ Para generar el reporte de cobertura (JaCoCo):
 .\gradlew.bat jacocoTestReport
 # Reporte HTML en: app\build\reports\jacoco\jacocoTestReport\html\index.html
 .\gradlew.bat jacocoTestCoverageVerification
-# Falla si la cobertura de líneas baja del 30 %
+# Falla si la cobertura de líneas baja del 80 %
 ```
 
 ## Servidor configurado y ambientes
@@ -112,12 +112,12 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 
 ## Pruebas y cobertura
 
-- **193 pruebas JVM** con fakes de DAOs, APIs, sesión y notificaciones (sin emulador).
+- **197 pruebas JVM** con fakes de DAOs, APIs, sesión y notificaciones, más **Robolectric** para el `Service` de notificaciones (sin emulador, sin red).
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
-  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 30 %.
-- Resultado: **74,7 % de líneas**, 44,7 % de instrucciones, 30,6 % de ramas.
-- Se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`) y la UI de Compose (`*Screen*`, diálogos de `feature/*/ui`, `core/designsystem`, temas), que no es lógica de negocio testeable en la JVM.
+  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 80 %.
+- Resultado (03-12-2026): **80,6 % de líneas** (1512/1876), 72,8 % de instrucciones, 52,4 % de ramas.
+- JaCoCo incluye las clases cargadas por Robolectric (`isIncludeNoLocationClasses = true`, `excludes = jdk.internal.*`). Solo se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`); la lógica propia, incluida la UI, cuenta para la métrica.
 
 ## Repositorios relacionados
 

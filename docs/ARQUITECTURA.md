@@ -204,9 +204,9 @@ La manual está en `feature/sync/ui/SyncViewModel` + sección "Sincronización" 
 - Datos semilla desactivados en producción (`SYNCPASS_DATOS_SEMILLA=false`).
 
 ## 7. Pruebas y cobertura
-- 193 pruebas JVM (`app/src/test`) con *fakes* de DAOs, APIs, sesión, notificaciones, conectividad y ubicación (sin emulador): repositorios, datasources (DataStore real sobre archivo temporal; Retrofit/OkHttp reales con un backend falso como último interceptor), todos los ViewModels, interceptor del token y manejo del 401, logout con revocación en Cognito (sin red, 401/500, timeout), validación de ubicación, roles, QR y navegación.
+- 197 pruebas JVM (`app/src/test`) con *fakes* de DAOs, APIs, sesión, notificaciones, conectividad y ubicación (sin emulador), más Robolectric para el `Service` de notificaciones (canales, primer plano y payloads): repositorios, datasources (DataStore real sobre archivo temporal; Retrofit/OkHttp reales con un backend falso como último interceptor), todos los ViewModels, interceptor del token y manejo del 401, logout con revocación en Cognito (sin red, 401/500, timeout), validación de ubicación, roles, QR y navegación.
 - Cobertura con el plugin `jacoco` de Gradle, portable (sin rutas absolutas):
   - `./gradlew jacocoTestReport` → `app/build/reports/jacoco/jacocoTestReport/html/index.html`
-  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 50 %.
-- Resultado (02-12-2026): **74,7 % de líneas** (1401/1876), 69,2 % de instrucciones, 48,6 % de ramas.
-- Se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`) y la UI de Compose (`*Screen*`, diálogos de `feature/*/ui`, `core/designsystem`, temas), que no es lógica de negocio testeable en la JVM. La lista comentada está en `app/build.gradle.kts`.
+  - `./gradlew jacocoTestCoverageVerification` → falla si las líneas cubiertas bajan del 80 %.
+- Resultado (03-12-2026): **80,6 % de líneas** (1512/1876), 72,8 % de instrucciones, 52,4 % de ramas.
+- JaCoCo incluye las clases del classloader de Robolectric (`isIncludeNoLocationClasses = true`, `excludes = jdk.internal.*`). Solo se excluye código generado (Hilt, Room `*_Impl`, `BuildConfig`, `R`); la lógica propia cuenta para la métrica. La configuración está en `app/build.gradle.kts`.
