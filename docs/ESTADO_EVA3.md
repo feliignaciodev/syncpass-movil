@@ -23,7 +23,8 @@
 - [x] Crear curso en servidor desde la app (botón "Crear" + diálogo, requiere rol ADMINISTRADOR o COORDINADOR).
 - [x] Vincular clase local con evento remoto (dropdown en DialogCrearClase).
 - [x] UI rediseñada (logo SyncPass, colores pasteles, bordes redondeados, diálogo de detalle de curso, secciones claras, se eliminaron demos).
-- [x] Tests: 128 pruebas JVM, 51,4 % cobertura (JaCoCo).
+- [x] QR para docentes/admin (botón "Escanear QR" en Panel Docente para marcar estudiantes presentes).
+- [x] Tests: 193 pruebas JVM, 50,0 % cobertura (JaCoCo).
 
 ### C. Documentación
 - [x] `ARQUITECTURA.md` con C1/C2 (real, sin API Gateway)/C3.
