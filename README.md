@@ -104,7 +104,7 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 - **Descarga de cursos del servidor:** botón "Descargar" en Panel Docente trae los cursos creados en la web (admin) y los muestra con detalles (título, descripción, área, fechas, estado).
 - **Crear curso en servidor:** botón "Crear" en "Cursos del servidor" abre un formulario para crear cursos directamente en el backend (requiere rol ADMINISTRADOR o COORDINADOR).
 - **Vincular clase local con evento remoto:** al crear una clase local, se puede seleccionar un evento remoto del catálogo (dropdown). Al marcar asistencia, también se registra en `asistencias_offline` para sincronizar.
-- **Geolocalización con GPS real:** `FusedLocationProviderClient` obtiene la ubicación actual y calcula distancia Haversine al evento. Determina estado (VALIDO/FUERA_DE_RADIO). Si no hay permiso o GPS, usa coordenada predeterminada (Santiago).
+- **Geolocalización con GPS real:** `LocationManagerCompat` (sin Play Services) obtiene la ubicación del teléfono y calcula Haversine contra la latitud/longitud/radio **configurados en el evento del catálogo**. Determina VALIDO/FUERA_DE_RADIO; sin permiso o GPS guarda SIN_UBICACION (nunca usa una coordenada fija). El backend recalcula distancia y estado de forma autoritativa.
 - **UI rediseñada:** logo SyncPass con gradiente, paleta de colores pasteles (verde salvia, menta, crema), bordes redondeados (16dp), tarjetas con elevación suave, secciones con encabezados y líneas decorativas, diálogo de detalle de curso estructurado.
 - **Eliminados botones demo** (Demo Profesor / Demo Alumno) del login.
 - **QR para docentes/admin:** botón "Escanear QR" en Panel Docente para marcar estudiantes presentes.
