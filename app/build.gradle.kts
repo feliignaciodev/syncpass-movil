@@ -19,6 +19,12 @@ android {
     namespace = "com.example.syncpassapp"
     compileSdk = 35
 
+    // Robolectric necesita los recursos de Android para las pruebas JVM que ejercitan
+    // clases del framework (Service, LocationManager). No afecta al APK.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     defaultConfig {
         applicationId = "com.example.syncpassapp"
         minSdk = 27
@@ -120,6 +126,8 @@ dependencies {
     implementation(libs.auth0.jwt)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation("androidx.test:core:1.6.1")
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -192,10 +200,11 @@ jacoco {
 // build/jacoco/<tarea>.exec con rutas relativas al proyecto: funciona en cualquier PC.
 tasks.withType<Test>().configureEach {
     extensions.configure<JacocoTaskExtension> {
-        isIncludeNoLocationClasses = false
-        // Clases del propio JDK: no son código de la app y JaCoCo no debe instrumentarlas
-        // (con JDK recientes, como el JBR 25 de Android Studio, generan avisos).
-        excludes = listOf("jdk.*", "sun.*", "java.*", "javax.*", "com.sun.*", "org.jcp.*")
+        // Robolectric define las clases de la app en su propio classloader; JaCoCo las
+        // omite salvo que se incluyan clases sin "location". Excluir jdk.internal evita
+        // los avisos de clases generadas del JDK con versiones recientes.
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
     }
 }
 
@@ -216,10 +225,10 @@ val jacocoTestReport = tasks.register<JacocoReport>("jacocoTestReport") {
 }
 
 // ./gradlew jacocoTestCoverageVerification
-//   → falla si la cobertura de líneas baja del 50 % (mínimo exigido por la rúbrica).
+//   → falla si la cobertura de líneas baja del 80 % (mínimo exigido por la rúbrica).
 tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     group = "verification"
-    description = "Verifica la cobertura mínima de líneas (50 %)."
+    description = "Verifica la cobertura mínima de líneas (80 %)."
     dependsOn(jacocoTestReport)
     sourceDirectories.setFrom(fuentesCobertura)
     classDirectories.setFrom(clasesCobertura)
@@ -229,7 +238,7 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = "0.50".toBigDecimal()
+                minimum = "0.80".toBigDecimal()
             }
         }
     }
