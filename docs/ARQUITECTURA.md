@@ -38,7 +38,7 @@ flowchart LR
 - **Vercel (proxy):** el front y la app móvil llaman a `https://fullstack2-proyecto-kt.vercel.app/api/*`, que Vercel reenvía a EC2. Así los clientes no dependen directamente de `syncpass.duckdns.org` (bloqueado por FortiGuard en redes corporativas).
 - **Supabase (PostgreSQL):** base de datos relacional del backend (Session Pooler, región us-east-2). ✅ Verificado.
 - **ntfy:** la app escucha por SSE un tópico derivado del email (`NtfyTopics`). Los mensajes se publican directo en ntfy (por ejemplo con `curl`); el backend SyncPass **no** publica en ntfy. Ver `NOTIFICACIONES_NTFY.md`.
-- **FCM:** el backend tiene un módulo de notificaciones (`/api/notifications`, envío por FCM), pero la app aún no integra Firebase, así que hoy no recibe esos push (backlog).
+- **FCM:** el backend tiene un módulo de notificaciones (`/api/notifications`, envío por FCM), pero la app aún no integra Firebase: los avisos en la app llegan por **ntfy/SSE** (`NotificationService`). Recibir push FCM en móvil queda como backlog.
 
 ## 2. Contenedores (C2)
 

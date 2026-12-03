@@ -34,7 +34,7 @@
 | RNF-03 | Persistencia local offline-first (Room). |
 | RNF-04 | Sincronización explícita (botón) y reintento automático al recuperar red. |
 | RNF-05 | Al menos 2 APIs nativas (cámara/QR, notificaciones, estado de red). |
-| RNF-06 | Pruebas unitarias + cobertura mínima 50 % de líneas verificable (`./gradlew jacocoTestCoverageVerification`). |
+| RNF-06 | Pruebas unitarias + cobertura mínima 80 % de líneas verificable (`./gradlew jacocoTestCoverageVerification`). |
 | RNF-07 | Documentación C4 y alcance. |
 | RNF-08 | Coherencia entre docs e implementación. |
 
