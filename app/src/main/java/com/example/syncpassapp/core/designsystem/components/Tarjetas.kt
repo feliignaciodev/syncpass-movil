@@ -1,5 +1,6 @@
 ﻿package com.example.syncpassapp.core.designsystem.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,38 +20,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.example.syncpassapp.core.designsystem.theme.CardBorder
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Tarjeta con el padding y los colores que usan las secciones de la app.
+ * Tarjeta de sección con esquinas redondeadas (20dp), fondo blanco puro y sombra sutil.
  */
 @Composable
 fun TarjetaSeccion(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surfaceVariant,
+    color: Color = MaterialTheme.colorScheme.surface,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = color),
-        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(20.dp),
             content = contenido
         )
     }
 }
 
 /**
- * Tarjeta reutilizable para listar una clase.
- *
- * [encabezado] permite agregar informacion al lado del nombre (por ejemplo el
- * estado de asistencia) y [pie] contenido adicional debajo de la descripcion.
+ * Tarjeta reutilizable para listar una clase / curso con estilo minimalista y moderno.
  */
 @Composable
 fun TarjetaClase(
@@ -58,7 +55,7 @@ fun TarjetaClase(
     descripcion: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    colorContenedor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    colorContenedor: Color = MaterialTheme.colorScheme.surface,
     encabezado: (@Composable RowScope.() -> Unit)? = null,
     pie: (@Composable () -> Unit)? = null
 ) {
@@ -66,19 +63,19 @@ fun TarjetaClase(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 3.dp,
-            pressedElevation = 8.dp,
-            hoveredElevation = 5.dp
+            defaultElevation = 2.dp,
+            pressedElevation = 6.dp,
+            hoveredElevation = 4.dp
         ),
         colors = CardDefaults.cardColors(containerColor = colorContenedor),
-        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -87,7 +84,7 @@ fun TarjetaClase(
             ) {
                 Text(
                     text = nombre,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -110,4 +107,3 @@ fun TarjetaClase(
         }
     }
 }
-

@@ -1,45 +1,21 @@
 ﻿package com.example.syncpassapp.feature.clases.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import android.widget.Toast
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.syncpassapp.core.common.qr.CodigoQr
 import com.example.syncpassapp.core.designsystem.components.DialogEscanearQr
@@ -49,10 +25,10 @@ import com.example.syncpassapp.core.designsystem.components.MENSAJE_SIN_PERMISO_
 import com.example.syncpassapp.core.designsystem.components.rememberSolicitudPermisoUbicacion
 import com.example.syncpassapp.core.designsystem.components.TarjetaClase
 import com.example.syncpassapp.core.designsystem.components.SeccionHeader
+import com.example.syncpassapp.core.designsystem.components.BannerDestacado
 import com.example.syncpassapp.core.designsystem.theme.BackgroundMint
 import com.example.syncpassapp.core.designsystem.theme.PrimarySage
 import com.example.syncpassapp.feature.sync.ui.CursosRemotosViewModel
-
 
 @Composable
 fun TeacherHomeScreen(
@@ -69,8 +45,8 @@ fun TeacherHomeScreen(
     val context = LocalContext.current
     var showDialogCrearCursoRemoto by remember { mutableStateOf(false) }
     var showDialogEscanearEstudiante by remember { mutableStateOf(false) }
-    var estudianteEscaneado by remember { mutableStateOf<Long?>(null) }
     var cursoSeleccionado by remember { mutableStateOf<com.example.syncpassapp.core.database.local.entities.ProyectoEntity?>(null) }
+
     val solicitarPermisoUbicacion = rememberSolicitudPermisoUbicacion { concedido ->
         if (!concedido) {
             Toast.makeText(context, MENSAJE_SIN_PERMISO_UBICACION, Toast.LENGTH_LONG).show()
@@ -78,24 +54,16 @@ fun TeacherHomeScreen(
         showDialogEscanearEstudiante = true
     }
 
-    Scaffold(
-        containerColor = BackgroundMint,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showDialogCrearClase = true },
-                containerColor = PrimarySage,
-                contentColor = Color.White
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Crear nueva clase")
-            }
-        }
-    ) { innerPadding ->
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
+            // Cabecera limpia y moderna sin FAB flotante
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -105,7 +73,8 @@ fun TeacherHomeScreen(
                     Text(
                         text = "Panel Docente",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "Gestión de clases y eventos SyncPass",
@@ -113,31 +82,43 @@ fun TeacherHomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedButton(
-                    onClick = {
-                        // La ubicación solo se usa si la clase está vinculada a un evento remoto:
-                        // en ese caso se pide el permiso antes de abrir el escáner.
-                        if (uiState.clases.firstOrNull()?.remoteEventoId != null) {
-                            solicitarPermisoUbicacion()
-                        } else {
-                            showDialogEscanearEstudiante = true
-                        }
-                    }
+
+                Button(
+                    onClick = { showDialogCrearClase = true },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Person, contentDescription = null)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Escanear QR")
+                    Text("Nueva Clase")
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Banner destacado minimalista para acceso rápido a escaneo QR
+            BannerDestacado(
+                titulo = "Control de Asistencia QR",
+                subtitulo = "Escanea el código QR de tus estudiantes de forma rápida y segura.",
+                textoBoton = "Escanear Estudiante",
+                onClickAccion = {
+                    if (uiState.clases.firstOrNull()?.remoteEventoId != null) {
+                        solicitarPermisoUbicacion()
+                    } else {
+                        showDialogEscanearEstudiante = true
+                    }
+                }
+            )
 
             if (uiState.obteniendoUbicacion) {
                 Spacer(modifier = Modifier.height(8.dp))
                 IndicadorObteniendoUbicacion(texto = "Obteniendo ubicación para la asistencia…")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Filtros de estado
+            // Filtros de estado modernos
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -145,29 +126,35 @@ fun TeacherHomeScreen(
                 FilterChip(
                     selected = uiState.filtroEstado == "TODOS",
                     onClick = { viewModel.cambiarFiltro("TODOS") },
-                    label = { Text("Todos") }
+                    label = { Text("Todos") },
+                    shape = RoundedCornerShape(10.dp)
                 )
                 FilterChip(
                     selected = uiState.filtroEstado == "EN_CURSO",
                     onClick = { viewModel.cambiarFiltro("EN_CURSO") },
-                    label = { Text("En Curso") }
+                    label = { Text("En Curso") },
+                    shape = RoundedCornerShape(10.dp)
                 )
                 FilterChip(
                     selected = uiState.filtroEstado == "FINALIZADO",
                     onClick = { viewModel.cambiarFiltro("FINALIZADO") },
-                    label = { Text("Finalizados") }
+                    label = { Text("Finalizados") },
+                    shape = RoundedCornerShape(10.dp)
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Clases locales
+            // Lista de clases locales
             if (uiState.clases.isEmpty()) {
                 EstadoVacio(
                     texto = "No hay clases en esta categoría.",
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Button(onClick = { showDialogCrearClase = true }) {
+                    Button(
+                        onClick = { showDialogCrearClase = true },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Text("Crear Primera Clase")
                     }
                 }
@@ -185,27 +172,29 @@ fun TeacherHomeScreen(
                             nombre = clase.nombre,
                             descripcion = clase.descripcion,
                             onClick = { onNavigateToSession(clase.claseId) },
-                            colorContenedor = if (esEnCurso) {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                            },
+                            colorContenedor = MaterialTheme.colorScheme.surface,
                             encabezado = {
-                                Text(
-                                    text = if (esEnCurso) "En Curso" else "Finalizado",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (esEnCurso) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (esEnCurso) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        text = if (esEnCurso) "En Curso" else "Finalizado",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (esEnCurso) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Cursos descargados del servidor
+            // Cursos del servidor
             SeccionHeader(titulo = "Cursos del servidor")
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -216,18 +205,15 @@ fun TeacherHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (cursosRemotos.isEmpty()) {
-                        "Sin cursos descargados"
-                    } else {
-                        "${cursosRemotos.size} curso(s) disponible(s)"
-                    },
+                    text = if (cursosRemotos.isEmpty()) "Sin cursos descargados" else "${cursosRemotos.size} curso(s)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { showDialogCrearCursoRemoto = true },
-                        enabled = !creandoCurso
+                        enabled = !creandoCurso,
+                        shape = RoundedCornerShape(10.dp)
                     ) {
                         if (creandoCurso) {
                             CircularProgressIndicator(modifier = Modifier.height(16.dp))
@@ -237,7 +223,8 @@ fun TeacherHomeScreen(
                     }
                     OutlinedButton(
                         onClick = { cursosRemotosViewModel.descargar() },
-                        enabled = !descargandoCursos
+                        enabled = !descargandoCursos,
+                        shape = RoundedCornerShape(10.dp)
                     ) {
                         if (descargandoCursos) {
                             CircularProgressIndicator(modifier = Modifier.height(16.dp))
@@ -259,13 +246,7 @@ fun TeacherHomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (cursosRemotos.isEmpty()) {
-                Text(
-                    text = "Pulsa \"Descargar\" para traer los cursos creados en la web.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
+            if (cursosRemotos.isNotEmpty()) {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -277,10 +258,9 @@ fun TeacherHomeScreen(
                                 append(curso.descripcion)
                                 append("\nÁrea: ${curso.areaTematica}")
                                 append(" | ${curso.fechaInicio} → ${curso.fechaTermino}")
-                                append("\nEstado: ${curso.estado}")
                             },
                             onClick = { cursoSeleccionado = curso },
-                            colorContenedor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            colorContenedor = MaterialTheme.colorScheme.surface
                         )
                     }
                 }
@@ -303,7 +283,6 @@ fun TeacherHomeScreen(
                 onQrEscaneado = { codigoEscaneado ->
                     val estudianteId = CodigoQr.Estudiante.leer(codigoEscaneado)
                     if (estudianteId != null) {
-                        // Marcar presente en la primera clase disponible
                         val primeraClase = uiState.clases.firstOrNull()
                         if (primeraClase != null) {
                             viewModel.marcarEstudiantePresente(primeraClase.claseId, estudianteId) { detalleUbicacion ->
@@ -364,7 +343,7 @@ fun TeacherHomeScreen(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialogCrearClase(
     eventos: List<com.example.syncpassapp.core.database.local.entities.EventoEntity> = emptyList(),
@@ -390,19 +369,20 @@ fun DialogCrearClase(
                     onValueChange = { nombre = it },
                     label = { Text("Nombre de la Clase") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 )
                 OutlinedTextField(
                     value = descripcion,
                     onValueChange = { descripcion = it },
                     label = { Text("Descripción") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 )
 
-                // Selector de evento remoto (opcional, para vincular con el backend)
                 if (eventos.isNotEmpty()) {
                     Text("Vincular con evento remoto (opcional):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                    androidx.compose.material3.ExposedDropdownMenuBox(
+                    ExposedDropdownMenuBox(
                         expanded = expandedEvento,
                         onExpandedChange = { expandedEvento = it }
                     ) {
@@ -410,16 +390,17 @@ fun DialogCrearClase(
                             value = eventoSeleccionado?.nombre ?: "Sin vincular",
                             onValueChange = {},
                             readOnly = true,
-                            trailingIcon = { androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedEvento) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedEvento) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .menuAnchor()
+                                .menuAnchor(),
+                            shape = RoundedCornerShape(12.dp)
                         )
                         ExposedDropdownMenu(
                             expanded = expandedEvento,
                             onDismissRequest = { expandedEvento = false }
                         ) {
-                            androidx.compose.material3.DropdownMenuItem(
+                            DropdownMenuItem(
                                 text = { Text("Sin vincular") },
                                 onClick = {
                                     eventoSeleccionado = null
@@ -427,7 +408,7 @@ fun DialogCrearClase(
                                 }
                             )
                             eventos.forEach { evento ->
-                                androidx.compose.material3.DropdownMenuItem(
+                                DropdownMenuItem(
                                     text = { Text(evento.nombre) },
                                     onClick = {
                                         eventoSeleccionado = evento
@@ -458,7 +439,8 @@ fun DialogCrearClase(
                     value = cuestionarioJson,
                     onValueChange = { cuestionarioJson = it },
                     label = { Text("Cuestionario Estructura (JSON)") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 )
             }
         },
@@ -467,7 +449,8 @@ fun DialogCrearClase(
                 enabled = nombre.isNotBlank(),
                 onClick = {
                     onClaseCreada(nombre, descripcion, cuestionarioJson, estadoSeleccionado, eventoSeleccionado?.id)
-                }
+                },
+                shape = RoundedCornerShape(10.dp)
             ) {
                 Text("Crear")
             }
