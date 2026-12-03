@@ -125,3 +125,7 @@ Después de cambiar la URL, sincroniza Gradle y vuelve a instalar debug:
 - Frontend: [fullstack2-proyecto-kt](https://github.com/BastianGomez-Dc/fullstack2-proyecto-kt)
 - Producción: https://fullstack2-proyecto-kt.vercel.app
 - Backend API: https://syncpass.duckdns.org
+
+## Flujo de ramas (GitFlow)
+
+`main` (producción) + `develop` + `feature/*` + `release/*` + `hotfix/*`; commits semánticos atómicos; **al final todo va a `main`** (`main == develop == origin/*`, working tree limpio). Sin secretos. Detalle: [`docs/GITFLOW.md`](docs/GITFLOW.md).
