@@ -2,10 +2,12 @@ package com.example.syncpassapp.feature.sync.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.location.ResultadoUbicacion
 import com.example.syncpassapp.core.database.local.entities.EventoEntity
 import com.example.syncpassapp.core.database.local.entities.ProyectoEntity
 import com.example.syncpassapp.core.database.repository.CursoRepository
 import com.example.syncpassapp.core.database.repository.SyncRepository
+import com.example.syncpassapp.core.database.repository.UbicacionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,13 +17,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Expone los cursos (proyectos) descargados del backend, permite refrescarlos y crear uno.
- * Solo depende de repositorios: [SyncRepository] (catálogo) y [CursoRepository] (crear curso).
+ * Expone los cursos (proyectos) descargados del backend, permite refrescarlos y crear uno con evento y ubicación.
  */
 @HiltViewModel
 class CursosRemotosViewModel @Inject constructor(
     private val syncRepository: SyncRepository,
-    private val cursoRepository: CursoRepository
+    private val cursoRepository: CursoRepository,
+    private val ubicacionRepository: UbicacionRepository
 ) : ViewModel() {
 
     val cursos: StateFlow<List<ProyectoEntity>> = syncRepository.obtenerCursosRemotos()
@@ -61,6 +63,17 @@ class CursosRemotosViewModel @Inject constructor(
         }
     }
 
+    fun obtenerUbicacion(onObtenida: (Double, Double) -> Unit) {
+        viewModelScope.launch {
+            when (val resultado = ubicacionRepository.obtenerUbicacionActual()) {
+                is ResultadoUbicacion.Obtenida -> {
+                    onObtenida(resultado.coordenada.latitud, resultado.coordenada.longitud)
+                }
+                else -> {}
+            }
+        }
+    }
+
     fun crearCurso(
         titulo: String,
         descripcion: String?,
@@ -68,7 +81,15 @@ class CursosRemotosViewModel @Inject constructor(
         unidadVecinal: String,
         fechaInicio: String,
         fechaTermino: String,
-        estado: String = "PLANIFICADO"
+        estado: String = "PLANIFICADO",
+        eventoNombre: String,
+        cuposMaximos: Int = 100,
+        quorumMinimo: Int = 10,
+        recinto: String,
+        direccion: String,
+        latitud: Double,
+        longitud: Double,
+        radioMetros: Int = 100
     ) {
         viewModelScope.launch {
             _creando.value = true
@@ -80,11 +101,19 @@ class CursosRemotosViewModel @Inject constructor(
                 unidadVecinal = unidadVecinal,
                 fechaInicio = fechaInicio,
                 fechaTermino = fechaTermino,
-                estado = estado
+                estado = estado,
+                eventoNombre = eventoNombre,
+                fechaHora = System.currentTimeMillis(),
+                cuposMaximos = cuposMaximos,
+                quorumMinimo = quorumMinimo,
+                recinto = recinto,
+                direccion = direccion,
+                latitud = latitud,
+                longitud = longitud,
+                radioMetros = radioMetros
             )
             if (resultado.isSuccess) {
                 _mensaje.value = "Curso creado exitosamente."
-                // Refrescar la lista con el catálogo del servidor.
                 syncRepository.descargarYGuardarCatalogo()
             } else {
                 _mensaje.value = resultado.exceptionOrNull()?.message ?: "No se pudo crear el curso."

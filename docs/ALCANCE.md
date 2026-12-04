@@ -13,6 +13,7 @@
 | RF-17 | Crear curso en servidor desde la app | Implementado (botón "Crear" en "Cursos del servidor", requiere rol ADMINISTRADOR o COORDINADOR) |
 | RF-18 | Validación de ubicación de la asistencia contra el evento | Implementado (`ValidacionUbicacion`: distancia Haversine al recinto, VALIDO ≤ radio / FUERA_DE_RADIO; sin ubicación → SIN_UBICACION; el backend recalcula con las coordenadas recibidas) |
 | RF-19 | Vincular clase local con evento remoto | Implementado (dropdown en DialogCrearClase; al marcar asistencia también registra en asistencias_offline) |
+| RF-19b | Configurar ubicación de clase/evento | `Evento` remoto exige `latitud`/`longitud`/`radioMetros`; `ClaseEntity` local tiene campos nullable; creación admin/docente con `EventoRequest`, no coordenada fija; `Curso` sin geo |
 | RF-05 | Inscribir estudiantes en una clase | Parcial (local): sin pantalla propia; se inscribe al escanear el QR o al responder el cuestionario |
 | RF-06 | Escanear QR de clase (cámara) | Implementado |
 | RF-07 | Registrar asistencia presente/ausente | Implementado (local) |

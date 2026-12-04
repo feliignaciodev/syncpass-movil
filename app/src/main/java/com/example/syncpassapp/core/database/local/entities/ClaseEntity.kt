@@ -28,6 +28,11 @@ data class ClaseEntity(
     val cuestionarioEstructuraJson: String, // Estructura/preguntas del cuestionario para esta clase en JSON
     val estado: String = "EN_CURSO", // "EN_CURSO" o "FINALIZADO"
     // ID del evento remoto (backend) vinculado a esta clase. Null si no hay vínculo.
-    // Permite sincronizar la asistencia local con el backend sin pérdida de datos.
-    val remoteEventoId: Long? = null
+    val remoteEventoId: Long? = null,
+    // Ubicación opcional de la clase local (recinto, dirección, coordenadas y radio en metros)
+    val recinto: String? = null,
+    val direccion: String? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val radioMetros: Int? = null
 )

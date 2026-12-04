@@ -4,6 +4,8 @@ import com.example.syncpassapp.core.datasource.local.ConectividadLocalDataSource
 import com.example.syncpassapp.core.datasource.local.NotificacionesLocalDataSource
 import com.example.syncpassapp.core.network.remote.CursoApi
 import com.example.syncpassapp.core.network.remote.model.CursoCreateRequest
+import com.example.syncpassapp.core.network.remote.model.EventoDto
+import com.example.syncpassapp.core.network.remote.model.EventoRequest
 import com.example.syncpassapp.core.network.remote.model.ProyectoDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -36,6 +38,7 @@ class FakeConectividadLocalDataSource : ConectividadLocalDataSource {
 class FakeCursoApi : CursoApi {
     var error: Exception? = null
     val creados = mutableListOf<CursoCreateRequest>()
+    val eventosCreados = mutableListOf<Pair<Long, EventoRequest>>()
 
     override suspend fun listar(): List<ProyectoDto> {
         error?.let { throw it }
@@ -46,6 +49,24 @@ class FakeCursoApi : CursoApi {
         error?.let { throw it }
         creados += request
         return request.aDto(creados.size.toLong())
+    }
+
+    override suspend fun crearEvento(cursoId: Long, request: EventoRequest): EventoDto {
+        error?.let { throw it }
+        eventosCreados += cursoId to request
+        return EventoDto(
+            id = eventosCreados.size.toLong(),
+            proyectoId = cursoId,
+            nombre = request.nombre,
+            fechaHora = request.fechaHora,
+            cuposMaximos = request.cuposMaximos,
+            quorumMinimo = request.quorumMinimo,
+            recinto = request.recinto,
+            direccion = request.direccion,
+            latitud = request.latitud,
+            longitud = request.longitud,
+            radioMetros = request.radioMetros
+        )
     }
 
     private fun CursoCreateRequest.aDto(id: Long) = ProyectoDto(

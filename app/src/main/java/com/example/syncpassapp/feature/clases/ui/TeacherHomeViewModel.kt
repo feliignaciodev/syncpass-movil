@@ -3,6 +3,7 @@
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.syncpassapp.core.common.location.ResultadoUbicacion
 import com.example.syncpassapp.core.common.navigation.argumentoLong
 import com.example.syncpassapp.core.database.local.entities.ClaseEntity
 import com.example.syncpassapp.core.database.repository.SyncRepository
@@ -98,7 +99,29 @@ class TeacherHomeViewModel @Inject constructor(
         }
     }
 
-    fun crearClase(nombre: String, descripcion: String, cuestionarioJson: String, estado: String, remoteEventoId: Long? = null) {
+    fun obtenerUbicacion(onObtenida: (Double, Double) -> Unit) {
+        viewModelScope.launch {
+            when (val resultado = ubicacionRepository.obtenerUbicacionActual()) {
+                is ResultadoUbicacion.Obtenida -> {
+                    onObtenida(resultado.coordenada.latitud, resultado.coordenada.longitud)
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun crearClase(
+        nombre: String,
+        descripcion: String,
+        cuestionarioJson: String,
+        estado: String,
+        remoteEventoId: Long? = null,
+        recinto: String? = null,
+        direccion: String? = null,
+        latitud: Double? = null,
+        longitud: Double? = null,
+        radioMetros: Int? = null
+    ) {
         viewModelScope.launch {
             val nuevaClase = ClaseEntity(
                 nombre = nombre,
@@ -106,7 +129,12 @@ class TeacherHomeViewModel @Inject constructor(
                 profesorId = profesorId,
                 cuestionarioEstructuraJson = cuestionarioJson,
                 estado = estado,
-                remoteEventoId = remoteEventoId
+                remoteEventoId = remoteEventoId,
+                recinto = recinto,
+                direccion = direccion,
+                latitud = latitud,
+                longitud = longitud,
+                radioMetros = radioMetros
             )
             repository.crearClase(nuevaClase)
         }

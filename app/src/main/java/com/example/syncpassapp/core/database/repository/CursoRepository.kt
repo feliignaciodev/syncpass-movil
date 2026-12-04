@@ -2,20 +2,21 @@ package com.example.syncpassapp.core.database.repository
 
 import com.example.syncpassapp.core.datasource.remote.CursoRemoteDataSource
 import com.example.syncpassapp.core.network.remote.model.CursoCreateRequest
+import com.example.syncpassapp.core.network.remote.model.EventoRequest
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Repositorio de cursos del backend (`/api/cursos`). Arma el DTO que espera la API a partir
- * de los datos del formulario, para que el ViewModel no conozca Retrofit ni los DTO.
+ * Repositorio de cursos del backend (`/api/cursos`). Arma el DTO que espera a partir
+ * de los datos del formulario, incluyendo la creación del evento inicial con ubicación.
  */
 @Singleton
 class CursoRepository @Inject constructor(
     private val remote: CursoRemoteDataSource
 ) {
 
-    /** Crea el curso en el backend; el error (sin red, 400, 403…) se devuelve como fallo. */
+    /** Crea el curso en el backend y su evento inicial con ubicación. */
     suspend fun crearCurso(
         titulo: String,
         descripcion: String?,
@@ -23,10 +24,19 @@ class CursoRepository @Inject constructor(
         unidadVecinal: String,
         fechaInicio: String,
         fechaTermino: String,
-        estado: String
+        estado: String,
+        eventoNombre: String,
+        fechaHora: Long,
+        cuposMaximos: Int,
+        quorumMinimo: Int,
+        recinto: String,
+        direccion: String,
+        latitud: Double,
+        longitud: Double,
+        radioMetros: Int
     ): Result<Unit> {
         return try {
-            remote.crear(
+            val curso = remote.crear(
                 CursoCreateRequest(
                     titulo = titulo,
                     descripcion = descripcion,
@@ -35,6 +45,20 @@ class CursoRepository @Inject constructor(
                     fechaInicio = fechaInicio,
                     fechaTermino = fechaTermino,
                     estado = estado
+                )
+            )
+            remote.crearEvento(
+                curso.id,
+                EventoRequest(
+                    nombre = eventoNombre,
+                    fechaHora = fechaHora,
+                    cuposMaximos = cuposMaximos,
+                    quorumMinimo = quorumMinimo,
+                    recinto = recinto,
+                    direccion = direccion,
+                    latitud = latitud,
+                    longitud = longitud,
+                    radioMetros = radioMetros
                 )
             )
             Result.success(Unit)

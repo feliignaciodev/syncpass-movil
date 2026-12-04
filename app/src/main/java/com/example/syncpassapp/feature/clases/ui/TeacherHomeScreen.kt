@@ -4,7 +4,9 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
@@ -320,8 +322,9 @@ fun TeacherHomeScreen(
 
         if (showDialogCrearCursoRemoto) {
             DialogCrearCursoRemoto(
+                onObtenerUbicacion = { callback -> cursosRemotosViewModel.obtenerUbicacion(callback) },
                 onDismiss = { showDialogCrearCursoRemoto = false },
-                onCrear = { titulo, descripcion, area, unidad, fechaInicio, fechaTermino, estado ->
+                onCrear = { titulo, descripcion, area, unidad, fechaInicio, fechaTermino, estado, eventoNombre, cupos, quorum, recinto, direccion, lat, lon, radio ->
                     cursosRemotosViewModel.crearCurso(
                         titulo = titulo,
                         descripcion = descripcion,
@@ -329,7 +332,15 @@ fun TeacherHomeScreen(
                         unidadVecinal = unidad,
                         fechaInicio = fechaInicio,
                         fechaTermino = fechaTermino,
-                        estado = estado
+                        estado = estado,
+                        eventoNombre = eventoNombre,
+                        cuposMaximos = cupos,
+                        quorumMinimo = quorum,
+                        recinto = recinto,
+                        direccion = direccion,
+                        latitud = lat,
+                        longitud = lon,
+                        radioMetros = radio
                     )
                     showDialogCrearCursoRemoto = false
                 }
@@ -339,9 +350,10 @@ fun TeacherHomeScreen(
         if (showDialogCrearClase) {
             DialogCrearClase(
                 eventos = cursosRemotosViewModel.eventos.collectAsState().value,
+                onObtenerUbicacion = { callback -> viewModel.obtenerUbicacion(callback) },
                 onDismiss = { showDialogCrearClase = false },
-                onClaseCreada = { nombre, descripcion, cuestionarioJson, estado, remoteEventoId ->
-                    viewModel.crearClase(nombre, descripcion, cuestionarioJson, estado, remoteEventoId)
+                onClaseCreada = { nombre, descripcion, cuestionarioJson, estado, remoteEventoId, recinto, direccion, lat, lon, radio ->
+                    viewModel.crearClase(nombre, descripcion, cuestionarioJson, estado, remoteEventoId, recinto, direccion, lat, lon, radio)
                     showDialogCrearClase = false
                 }
             )
@@ -353,8 +365,9 @@ fun TeacherHomeScreen(
 @Composable
 fun DialogCrearClase(
     eventos: List<com.example.syncpassapp.core.database.local.entities.EventoEntity> = emptyList(),
+    onObtenerUbicacion: (onResultado: (Double, Double) -> Unit) -> Unit = {},
     onDismiss: () -> Unit,
-    onClaseCreada: (String, String, String, String, Long?) -> Unit
+    onClaseCreada: (String, String, String, String, Long?, String?, String?, Double?, Double?, Int?) -> Unit
 ) {
     var nombre by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
@@ -365,15 +378,39 @@ fun DialogCrearClase(
     var eventoSeleccionado by remember { mutableStateOf<com.example.syncpassapp.core.database.local.entities.EventoEntity?>(null) }
     var expandedEvento by remember { mutableStateOf(false) }
 
+    // Ubicación opcional para clase local no vinculada
+    var recinto by remember { mutableStateOf("") }
+    var direccion by remember { mutableStateOf("") }
+    var latitudStr by remember { mutableStateOf("") }
+    var longitudStr by remember { mutableStateOf("") }
+    var radioMetrosStr by remember { mutableStateOf("100") }
+
+    val contexto = LocalContext.current
+    val solicitarPermisoUbicacion = rememberSolicitudPermisoUbicacion { concedido ->
+        if (!concedido) {
+            Toast.makeText(contexto, MENSAJE_SIN_PERMISO_UBICACION, Toast.LENGTH_LONG).show()
+        } else {
+            onObtenerUbicacion { lat, lon ->
+                latitudStr = lat.toString()
+                longitudStr = lon.toString()
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Crear Nueva Clase") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
-                    label = { Text("Nombre de la Clase") },
+                    label = { Text("Nombre de la Clase *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -426,6 +463,59 @@ fun DialogCrearClase(
                     }
                 }
 
+                if (eventoSeleccionado == null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Ubicación de la clase local (opcional):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = recinto,
+                        onValueChange = { recinto = it },
+                        label = { Text("Recinto") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = direccion,
+                        onValueChange = { direccion = it },
+                        label = { Text("Dirección") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = latitudStr,
+                            onValueChange = { latitudStr = it },
+                            label = { Text("Latitud") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        OutlinedTextField(
+                            value = longitudStr,
+                            onValueChange = { longitudStr = it },
+                            label = { Text("Longitud") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = radioMetrosStr,
+                        onValueChange = { radioMetrosStr = it },
+                        label = { Text("Radio (metros)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedButton(
+                        onClick = { solicitarPermisoUbicacion() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Usar mi ubicación GPS actual")
+                    }
+                }
+
                 Text("Estado Inicial:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(
@@ -454,7 +544,23 @@ fun DialogCrearClase(
             Button(
                 enabled = nombre.isNotBlank(),
                 onClick = {
-                    onClaseCreada(nombre, descripcion, cuestionarioJson, estadoSeleccionado, eventoSeleccionado?.id)
+                    val r = recinto.trim().ifBlank { null }
+                    val d = direccion.trim().ifBlank { null }
+                    val lat = latitudStr.toDoubleOrNull()
+                    val lon = longitudStr.toDoubleOrNull()
+                    val rad = radioMetrosStr.toIntOrNull()
+                    onClaseCreada(
+                        nombre.trim(),
+                        descripcion.trim(),
+                        cuestionarioJson,
+                        estadoSeleccionado,
+                        eventoSeleccionado?.id,
+                        r,
+                        d,
+                        lat,
+                        lon,
+                        rad
+                    )
                 },
                 shape = RoundedCornerShape(10.dp)
             ) {

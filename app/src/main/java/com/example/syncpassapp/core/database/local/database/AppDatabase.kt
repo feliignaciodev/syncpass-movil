@@ -32,7 +32,7 @@ import com.example.syncpassapp.core.database.local.entities.UsuarioRolCrossRef
         AsistenciaEntity::class,
         EncuestaEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -60,6 +60,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Migración 5 → 6: agrega columnas de ubicación (recinto, dirección, latitud, longitud, radioMetros) a clases. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE clases ADD COLUMN recinto TEXT")
+                database.execSQL("ALTER TABLE clases ADD COLUMN direccion TEXT")
+                database.execSQL("ALTER TABLE clases ADD COLUMN latitud REAL")
+                database.execSQL("ALTER TABLE clases ADD COLUMN longitud REAL")
+                database.execSQL("ALTER TABLE clases ADD COLUMN radioMetros INTEGER")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -67,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "syncpass_database"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

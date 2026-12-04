@@ -115,7 +115,7 @@ flowchart TB
 ### 3.2 Reglas que cumple el código (verificables con `grep`)
 - **Las Screens** no llaman Retrofit ni DAO: usan `hiltViewModel()` y `collectAsState()`.
 - **Los ViewModels dependen solo de repositorios** (y de `SavedStateHandle` para los argumentos de navegación). Ninguno importa un DAO, una API de Retrofit, DataStore ni `Context`.
-- **Los repositorios no conocen Room, Retrofit, DataStore ni `Context`:** trabajan contra los datasources. `SyncRepository` coordina `SyncLocalDataSource` + `SyncRemoteDataSource` (offline-first); `AuthRepository` usa `AuthRemoteDataSource` + `SesionLocalDataSource`; `CursoRepository` arma el DTO de `/api/cursos`.
+- **Los repositorios no conocen Room, Retrofit, DataStore ni `Context`:** trabajan contra los datasources. `SyncRepository` coordina `SyncLocalDataSource` + `SyncRemoteDataSource` (offline-first); `AuthRepository` usa `AuthRemoteDataSource` + `SesionLocalDataSource`; `CursoRepository` arma el DTO de `/api/cursos` y crea el evento inicial con ubicación.
 - **Solo los datasources** usan `SyncPassDao`, `UniversidadDao`, `AuthApi`, `SyncApi`, `CursoApi`, DataStore (`TokenDataStore`) y los servicios del sistema (`LocationManager`, `ConnectivityManager`, el servicio de notificaciones). La infraestructura HTTP (`TokenInterceptor`, `TokenAuthenticator`) lee y borra el token a través de `SesionLocalDataSource`.
 - **Notificaciones:** arrancar o detener el servicio en primer plano necesita un `Context`; eso vive en `AndroidNotificacionesLocalDataSource`. Los ViewModels solo piden `activarPara(email)` / `desactivar()` a la interfaz `NotificacionesRepository`.
 - **Red:** solo `AndroidConectividadLocalDataSource` usa `ConnectivityManager`; `SyncPassApplication` observa `ConectividadRepository.redDisponible()` y llama a `SyncRepository.sincronizarCadaVezQueVuelvaLaRed()`.
@@ -137,7 +137,8 @@ flowchart TB
 - Hay dos modelos de datos: el **modelo SyncPass** (catálogo, asistencias y encuestas offline que se sincronizan con el backend) y el **modelo local de clases** (`Clase`/`Usuario`/`Rol` en Room, usado por las pantallas de clases y cuestionario), que solo vive en el teléfono.
 - `SessionScreen`/`StudentHomeScreen` validan el QR en la propia Screen (mejorable).
 - `TokenAuthenticator` **no** renueva tokens automáticamente (el backend no tiene refresh): ante un 401 del token guardado borra la sesión y devuelve `null`; un 401 de un token viejo no toca la sesión actual.
-- Room usa `fallbackToDestructiveMigration()`: un cambio de esquema borraría los pendientes no sincronizados. Antes de cambiar entidades hay que escribir migraciones explícitas.
+- Room usa `fallbackToDestructiveMigration()`: un cambio de esquema sin migración podría borrar los pendientes no sincronizados. Antes de cambiar entidades hay que escribir migraciones explícitas. **Room v6** con `MIGRATION_3_4`, `MIGRATION_4_5` y `MIGRATION_5_6`. 
+- **Ubicación:** `Evento` remoto tiene `latitud`/`longitud`/`radioMetros`; `ClaseEntity` local tiene `recinto`, `direccion`, `latitud`, `longitud`, `radioMetros` nullable. Si hay `remoteEventoId`, el evento remoto es fuente de verdad. `Curso` no tiene geo. Admin/docente crean evento con `EventoRequest`; **no se inventan coordenadas** (GPS opcional precarga; `radioMetros` default 100, lat/long obligatorios, rangos validados).
 - `NotificationService` (servicio en primer plano) abre su propia conexión SSE a ntfy con OkHttp y usa `NotificationManager`: es un componente Android, no pasa por un datasource remoto (mejora pendiente).
 
 ## 4. Flujos principales

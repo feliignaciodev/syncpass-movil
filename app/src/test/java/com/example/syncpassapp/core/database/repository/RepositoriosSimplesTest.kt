@@ -30,7 +30,11 @@ class RepositoriosSimplesTest {
 
         val resultado = repository.crearCurso(
             titulo = "Taller", descripcion = null, areaTematica = "Arte", unidadVecinal = "UV-3",
-            fechaInicio = "2026-01-10", fechaTermino = "2026-02-10", estado = "ACTIVO"
+            fechaInicio = "2026-01-10", fechaTermino = "2026-02-10", estado = "ACTIVO",
+            eventoNombre = "Evento inicial", fechaHora = 1_768_000_000_000L,
+            cuposMaximos = 100, quorumMinimo = 10,
+            recinto = "Campus", direccion = "Av. Real 1",
+            latitud = -33.5225, longitud = -70.5986, radioMetros = 300
         )
 
         assertTrue(resultado.isSuccess)
@@ -49,7 +53,9 @@ class RepositoriosSimplesTest {
         val api = FakeCursoApi().apply { error = IOException("sin red") }
 
         val resultado = CursoRepository(CursoRemoteDataSource(api)).crearCurso(
-            "T", "D", "A", "U", "2026-01-01", "2026-01-02", "PLANIFICADO"
+            "T", "D", "A", "U", "2026-01-01", "2026-01-02", "PLANIFICADO",
+            "Evento inicial", 1_768_000_000_000L, 100, 10,
+            "Campus", "Av. Real 1", -33.5225, -70.5986, 300
         )
 
         assertEquals("sin red", resultado.exceptionOrNull()?.message)

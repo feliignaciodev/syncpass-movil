@@ -42,7 +42,8 @@ class CursosRemotosViewModelTest {
         dao = FakeSyncPassDao()
         viewModel = CursosRemotosViewModel(
             SyncRepository(SyncRemoteDataSource(syncApi), SyncLocalDataSource(dao)),
-            CursoRepository(CursoRemoteDataSource(cursoApi))
+            CursoRepository(CursoRemoteDataSource(cursoApi)),
+            com.example.syncpassapp.util.FakeUbicacionRepository()
         )
     }
 
@@ -52,7 +53,12 @@ class CursosRemotosViewModelTest {
         areaTematica = "Educación",
         unidadVecinal = "UV-2",
         fechaInicio = "2026-04-01",
-        fechaTermino = "2026-06-30"
+        fechaTermino = "2026-06-30",
+        eventoNombre = "Evento inicial",
+        recinto = "Campus",
+        direccion = "Av. Real 1",
+        latitud = -33.5225,
+        longitud = -70.5986
     )
 
     @Test
