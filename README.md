@@ -9,7 +9,8 @@ Aplicación Android nativa (Kotlin, Jetpack Compose, Hilt, Room, Retrofit) para 
 
 ## Requisitos
 
-- Android Studio (incluye un JDK compatible con Gradle).
+- Android Studio (compatible con JDK 21).
+- JDK 21 configurado para Gradle (el proyecto está configurado para usar Java 21 y AGP 8.9 con Gradle 8.11.1).
 - Android SDK Platform 35 y las herramientas SDK que Android Studio solicite.
 - Emulador Android o dispositivo físico con Android 8.1 (API 27) o posterior.
 - Conexión a Internet para descargar dependencias Gradle y usar los servicios remotos.
